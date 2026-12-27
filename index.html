@@ -69,6 +69,18 @@ button{border:0;background:none;cursor:pointer}
 #vE svg{width:54px;height:54px;fill:#ffffff9c;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
 #vE .on svg{fill:#14161c;animation:late .4s cubic-bezier(.2,1.8,.4,1)}@keyframes late{from{transform:scale(.5)}}
 #elegir,#turno{padding-bottom:calc(var(--pie,0px) + env(safe-area-inset-bottom) + 20px)}
+/* ventana de la canción: cerrar y escuchar */
+#hoja{position:relative}
+#volver{position:absolute;right:14px;top:14px;width:48px;height:48px;display:grid;place-items:center;color:var(--soft)}
+#volver svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+#cual{display:flex;align-items:center;gap:18px;padding:6px 44px 12px 0}#cual>div{min-width:0}
+#oir{position:relative;flex:none;width:84px;height:84px;display:grid;place-items:center;border:0;border-radius:50%;background:#ffe14d;color:#14161c}
+#oir svg{grid-area:1/1;width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#oir .lleno{fill:currentColor}
+#oir .aro{width:100%;height:100%;stroke:#2340ff;stroke-width:8;stroke-linecap:butt;transform:rotate(-90deg)}#oir .aro circle{stroke-dasharray:290;stroke-dashoffset:290}
+#oir.va .aro circle{animation:oye 10s linear forwards}@keyframes oye{to{stroke-dashoffset:0}}
+#oir.va :is(.o1,.o2){animation:onda .9s ease-in-out infinite alternate}#oir.va .o2{animation-delay:.25s}@keyframes onda{to{opacity:.15}}
+#oir.carga{animation:onda .5s ease-in-out infinite alternate}
+#oir.mal{background:#e3e5eb;color:#8a8f9c}
 /* modo 2027: oscuro y dorado, con una sola imagen fija. Sin animaciones de fondo */
 .t27{--ink:#fff6e2;--soft:#cbb9d8;--line:#ffffff24;--fill:#ffffff17;--blue:#ffc94f;--sun:#ffd36b;color-scheme:dark}
 .t27 body{background:#170a2c}
