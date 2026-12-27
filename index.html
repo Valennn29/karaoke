@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2340ff">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Pedí tu canción</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;600;800&display=swap">
+<style>
+:root{--ink:#14161c;--soft:#5d6270;--line:#e3e5eb;--fill:#f3f4f8;--blue:#2340ff;--sun:#ffe14d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--ink);background:#fff;font:18px/1.35 "Albert Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.big{width:100%;min-height:62px;border-radius:16px;font-size:21px;font-weight:800;background:var(--blue);color:#fff}
+.big:disabled{opacity:.5}
+.link{width:100%;min-height:50px;font-weight:600;color:var(--soft)}
+.in{width:100%;height:62px;padding:0 20px;border-radius:16px;border:2px solid var(--line);background:#fff;font-size:21px}
+.in:focus{outline:0;border-color:var(--blue)}
+.color{min-height:100%;padding:calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;justify-content:center;gap:18px;color:#fff;background:radial-gradient(90% 60% at 100% 10%,#d9217a,#d9217a00),radial-gradient(90% 60% at 0 0,#0a7fe6,#0a7fe600),linear-gradient(#1a2be0,#6a1fe0)}
+.color h1{font-size:46px;line-height:1.05;font-weight:800;overflow-wrap:anywhere}
+.color .big{background:var(--sun);color:var(--ink)}
+.color .in{border-color:#fff;color:var(--ink)}
+.color .link{color:#fff}
+.t{font-size:19px;font-weight:600}
+#turno .n{font-size:128px;line-height:.9;font-weight:800;color:var(--sun);font-variant-numeric:tabular-nums}
+#turno .t{font-size:23px;font-weight:600}
+#top{position:sticky;top:0;z-index:2;background:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;border-bottom:1px solid var(--line)}
+#gen{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:0 16px;scrollbar-width:none}
+#gen button{flex:none;height:42px;padding:0 16px;border-radius:21px;background:var(--fill);font-weight:600;font-size:16px}
+#gen button[aria-pressed=true]{background:var(--ink);color:#fff}
+.soy{display:block;margin:0 0 8px auto;min-height:32px;padding:0 4px;font-size:15px;color:var(--soft)}
+.soy span{font-weight:600}
+#turno{position:relative}#turno .soy{position:absolute;right:20px;top:calc(env(safe-area-inset-top) + 14px);color:#fff}
+#lista button{display:block;width:100%;padding:13px 20px;text-align:left;border-bottom:1px solid var(--line)}
+#lista b{display:block;font-size:19px;font-weight:600}
+#lista span{color:var(--soft);font-size:16px}
+#lista .off{opacity:.42}
+.vacio{padding:56px 24px;text-align:center;color:var(--soft)}
+#velo{position:fixed;inset:0;z-index:5;background:#14161c8c;display:flex;align-items:flex-end}
+#hoja{width:100%;padding:28px 24px calc(env(safe-area-inset-bottom) + 14px);border-radius:24px 24px 0 0;background:#fff;display:grid;gap:12px;animation:sube .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes sube{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#hoja h2{font-size:30px;line-height:1.1;font-weight:800}
+#hoja p{color:var(--soft)}
+#error{color:#c4213c!important;font-weight:600}
+#corte{position:fixed;inset:auto 12px calc(env(safe-area-inset-bottom) + 12px);z-index:9;padding:14px 18px;border-radius:14px;background:var(--ink);color:#fff;font-size:16px}
+</style>
+</head>
+<body>
+<main id="mal" class="color" hidden><h1>Escaneá el código QR de la tele</h1></main>
+
+<form id="nombre" class="color" hidden>
+  <h1>¿Cómo te llamás?</h1>
+  <input class="in" id="yo" autocomplete="given-name" maxlength="24" aria-label="Tu nombre" enterkeyhint="go">
+  <p id="igual" class="t" role="alert" hidden></p>
+  <button class="big">Elegir canción</button>
+</form>
+
+<main id="sos" class="color" hidden>
+  <h1 id="sosT">¿Sos alguno de estos?</h1>
+  <div id="sosLista" style="display:grid;gap:12px"></div>
+  <button class="link" id="otro">No, soy otra persona</button>
+  <button class="link" id="sosVolver" hidden>Volver</button>
+</main>
+
+<main id="elegir" hidden>
+  <div id="top">
+    <button class="soy"><span></span> <u>Cambiar</u></button>
+    <input class="in" id="busca" type="search" placeholder="Buscá tu canción" aria-label="Buscá tu canción" autocomplete="off" enterkeyhint="search">
+    <div id="gen" role="group" aria-label="Género"></div>
+  </div>
+  <div id="lista"></div>
+</main>
+
+<main id="turno" class="color" hidden>
+  <button class="soy"><span></span> <u>Cambiar</u></button>
+  <div><p class="t" id="tArriba"></p><p class="n" id="tNum"></p><h1 id="tGrande"></h1></div>
+  <p class="t" id="tTema"></p>
+  <div><button class="big" id="otra">Elegir otra canción</button><button class="link" id="quitar"></button></div>
+</main>
+
+<div id="velo" hidden><form id="hoja">
+  <h2 id="hTema"></h2><p id="hArt"></p>
+  <input class="in" id="con" maxlength="60" placeholder="¿Con quién?" aria-label="¿Con quién cantás?" autocomplete="off" hidden>
+  <p id="error" role="alert" hidden></p>
+  <button class="big" id="anotar">Anotarme</button>
+  <button type="button" class="link" id="duo">Cantar con alguien más</button>
+  <button type="button" class="link" id="volver">Volver</button>
+</form></div>
+<p id="corte" role="status" hidden>Conectando…</p>
+
+<script>
+{
+/* Catálogo precargado: [artista, canción, video de YouTube, segundos, popularidad] */
+const CATALOGO = {
+  "Cumbia": [
+    ["Karina", "Con la misma moneda", "Nr5Z_hFQzrA", 256, 6],
+    ["Karina", "Corazón mentiroso", "VIOJj1Q8kIA", 181, 6],
+    ["Karina", "Díganle", "Bi-wy1FrlYU", 200, 6],
+    ["Karina", "Esa te dejo", "ox35kG-kIbg", 154, 7],
+    ["Karina", "Fuera", "fGSlkSvlBSs", 201, 4],
+    ["Karina", "Hasta el fin del mundo", "Tw64Xd26Exs", 234, 3],
+    ["Karina", "Jamás vas a decirle", "QUaJaU9IFvs", 205, 4],
+    ["Karina", "El no va a venir", "QDeBPR9hj8s", 206, 4],
+    ["Karina", "Miénteme", "SweTZLxiemU", 171, 6],
+    ["Karina", "No se toca", "Z1mojTeh_AI", 184, 5],
+    ["Karina", "Por qué será", "8CvLZknJePo", 212, 4],
+    ["Karina", "Sin vergüenza", "887GG5VmWto", 199, 8],
+    ["Los Palmeras", "Amor de millonario", "7xIPphk6omo", 182, 4],
+    ["Los Palmeras", "El bombón asesino", "xe8_2BBDUiU", 195, 5],
+    ["Los Palmeras", "El más popular", "Eviz3Tf6u4U", 248, 5],
+    ["Los Palmeras", "Olvídala", "oP5nkZpl05g", 302, 7],
+    ["Los Palmeras", "Sobre el mar", "7OmFKmmTq4o", 175, 7],
+    ["Los Palmeras", "Perra", "VcuOCyMPtu8", 225, 8],
+    ["Los Palmeras", "Qué quiere la chola", "IPiITuiZxzE", 176, 4],
+    ["Los Palmeras", "Sacame a bailar", "RhMbSkkErDU", 222, 3],
+    ["Los Palmeras", "El embrujo", "IYqEXbmyYYw", 240, 7],
+    ["Los Palmeras", "El parrandero", "hjP7fwB9kHU", 169, 5],
+    ["Los Charros", "Amores como el nuestro", "KiOWOB-q6gQ", 197, 8],
+    ["Los Ángeles Azules", "Cómo te voy a olvidar", "QS8WL1UG4EM", 282, 7],
+    ["Los Ángeles Azules", "Nunca es suficiente", "vvjoOWV6yUA", 278, 9],
+    ["Los Ángeles Azules", "El listón de tu pelo", "vFffZ5uejA8", 234, 8],
+    ["Los Ángeles Azules", "Sin ti no sé vivir", "Onckc4wNh9A", 238, 6],
+    ["Los Ángeles Azules", "Mis sentimientos", "zrU-GQj5JYY", 222, 9],
+    ["Los Ángeles Azules", "El amor de mi vida", "nHbeu6-GTkA", 183, 8],
+    ["Los Ángeles Azules", "17 años", "QTbghUXzP7E", 182, 8],
+    ["Los Ángeles Azules", "Ni contigo ni sin ti", "WN_drS6KZeU", 252, 7],
+    ["Los Ángeles de Charly", "Me volví a acordar de ti", "CXAHuJz5Mr0", 254, 7],
+    ["Márama", "Bronceado", "Z1fdpnE6ubc", 150, 5],
+    ["Márama", "Nena", "Uqf5V67pd0I", 131, 5],
+    ["Rombai", "Yo te propongo", "38zUZSJV-_Y", 152, 4],
+    ["Mano Arriba", "La noche no es para dormir", "gGJBusxMZ_0", 198, 8],
+    ["Gilda", "Como marea", "CqDE7YJQuTU", 194, 3],
+    ["Gilda", "Dónde, dónde", "rOphGoA9Ig4", 206, 2],
+    ["Gilda", "Fuiste", "eTxro4DcThQ", 199, 7],
+    ["Gilda", "No me arrepiento de este amor", "1lNyMlSM7PA", 221, 9],
+    ["Gilda", "Paisaje", "02f-rYrxIE8", 277, 8],
+    ["Gilda", "Jesucristo", "NWS6aAuguAQ", 170, 2],
+    ["Gilda", "No te quedes afuera", "Ksp-pF_fBME", 252, 3],
+    ["Gilda", "Se me ha perdido un corazón", "I3F0Y7uYPHM", 210, 7],
+    ["Gilda", "Ya te olvidé", "YrM4rv6D-Ek", 177, 2],
+    ["Jambao", "Consejo", "K4-0TLtVeBs", 181, 2],
+    ["Jambao", "Yo no sé mañana", "oHir2dzryFQ", 162, 2],
+    ["La Delio Valdez", "Inocente", "wXksV9qgXmI", 324, 9],
+    ["La Delio Valdez y Ke Personajes", "Adiós amor", "ybLI9lOj8NQ", 269, 4],
+    ["La Delio Valdez y Soledad", "Que nadie sepa mi sufrir", "EnC62WFaQCo", 274, 4],
+    ["La Delio Valdez", "Negra, ron y vela", "YaAIAM7-WsA", 272, 5],
+    ["Ke Personajes", "Disfruto", "3R3kKHYtnkM", 135, 4],
+    ["Ke Personajes", "Otro día más", "K4-5sB2yHJ8", 199, 7],
+    ["Ke Personajes", "Pobre corazón", "1R3U6Kf0p_A", 195, 9],
+    ["Ke Personajes", "Como la flor", "HdpPC08FOsc", 183, 8],
+    ["Ke Personajes y Grupo Frontera", "Ojitos rojos", "3tF6oGfwhOQ", 224, 7],
+    ["Ke Personajes", "Oye mujer", "jd-EJynGFuI", 238, 7],
+    ["Ke Personajes", "Aquello que pasó", "dGPGdYK5TTQ", 149, 7],
+    ["Ke Personajes", "Así fue", "vfzV7xM1Gns", 327, 7],
+    ["Ke Personajes", "No sé", "RaYc0ODCrZw", 160, 7],
+    ["Agapornis", "Dónde estás corazón", "96hvrXGq6Zs", 154, 2],
+    ["Agapornis", "Hasta el final", "pt6RS8qhZ2A", 157, 3],
+    ["Leo Mattioli", "Gata malvada", "lfnmC06K7zc", 177, 7],
+    ["Leo Mattioli", "Le pido a Dios", "G53j-YcY79k", 198, 5],
+    ["Leo Mattioli", "Tenías razón", "No03INtfttM", 282, 2],
+    ["Leo Mattioli", "Tan solo amantes", "6FkvVQ9SPYk", 236, 6],
+    ["Leo Mattioli", "Tramposa y mentirosa", "wy02CH5L5LU", 153, 8],
+    ["Leo Mattioli", "Qué lindo es el amor", "siHNuvJDC4M", 313, 7],
+    ["Leo Mattioli", "Canción de amor", "grIP35fZ6M4", 251, 7],
+    ["Leo Mattioli", "Perdoname", "1B0Mcc8FEPU", 283, 6],
+    ["Amar Azul", "Luna de miel", "oy-SC1Jp2ZQ", 257, 3],
+    ["Amar Azul", "Privado de la libertad", "euyjTC3qa9U", 233, 2],
+    ["Amar Azul", "Tuyo siempre", "t7k9HW2t4HE", 193, 2],
+    ["Amar Azul", "Yo tomo licor", "ijtUUznmbhI", 206, 8],
+    ["Amar Azul", "Explícale", "_rj3Gurdjbw", 189, 6],
+    ["Antonio Ríos", "Marca registrada", "9ifvzwL4FSw", 203, 2],
+    ["Antonio Ríos", "Nunca me faltes", "mCavHJf9m0M", 248, 7],
+    ["Antonio Ríos", "Sigo siendo el maestro", "lZsJy6hoENA", 251, 7],
+    ["Ráfaga", "Noche de estrellas", "sZkR0SIV5_g", 198, 3],
+    ["Ráfaga", "Agüita", "px1yuwUW0nk", 219, 5],
+    ["Ráfaga", "La luna y tú", "qeiXp9YslpE", 228, 6],
+    ["Ráfaga", "Maldito corazón", "UUBYUEwbPkI", 218, 6],
+    ["Ráfaga", "Mentirosa", "eJlBJCRIzII", 202, 8],
+    ["Ráfaga", "Una cerveza", "g-Vu4mzZ0r8", 245, 8],
+    ["Ráfaga", "Una ráfaga de amor", "NTiQ1RbImGE", 182, 6],
+    ["Ráfaga", "No te vayas", "QfDPSbIddpg", 217, 5],
+    ["La Nueva Luna", "Y ahora te vas", "avFKKv9GTo4", 209, 5],
+    ["La Nueva Luna", "Otro ocupa mi lugar", "5xc0omtUBXc", 253, 3],
+    ["La Nueva Luna", "Si te vas", "pUyr-blPigw", 213, 2],
+    ["La Nueva Luna", "Te vas a arrepentir", "HVFaZI5Ily4", 194, 8],
+    ["La Nueva Luna", "Iluminará", "nIjrgd5m5FY", 289, 6],
+    ["Grupo Sombras", "Por qué yo", "CJFHESYInQM", 250, 2],
+    ["Grupo Sombras", "Puertas cerradas", "z90laleVEls", 169, 2],
+    ["Los Pibes Chorros", "Qué calor", "X2YDE6qT2-w", 227, 4],
+    ["Los Pibes Chorros", "Duraznito", "dv4mhE_8LZk", 312, 7],
+    ["Los Pibes Chorros", "El prisionero", "4TpASvpJYGc", 315, 7],
+    ["Los Pibes Chorros", "La colorada", "rfZjuxhcIgM", 172, 6],
+    ["Damas Gratis", "Me vas a extrañar", "S2Gwx6H7Pdo", 240, 9],
+    ["Damas Gratis", "Quieren bajarme", "KD3fsDuerhI", 188, 5],
+    ["Daniel Agostini", "Cómo hacer", "a-bOqR4ynSc", 293, 7],
+    ["Daniel Agostini", "Procuro olvidarte", "Xva3c7IBsnw", 245, 7],
+    ["Yerba Brava", "Pibe cantina", "bKnv4MZRKl4", 231, 7],
+    ["Roze, Max y Valen Vargas", "Tu jardín con enanitos", "MsEJ5y-_pz4", 175, 8],
+    ["Gilda", "Corazón valiente", "viYs9g4PNYo", 212, 6],
+    ["Los Ángeles Azules y Emilia", "Perdonarte, ¿para qué?", "MSsky6nhNDQ", 204, 8]
+  ],
+  "Cuarteto": [
+    ["Walter Olmos", "Adicto a ti", "h-pv73vWmiY", 237, 7],
+    ["Walter Olmos", "Amor adolescente", "fCD1RuXeG7k", 223, 7],
+    ["Walter Olmos", "Amor fugitivo", "ohbCcHEhmQI", 237, 6],
+    ["Walter Olmos", "Chico de la calle", "MU7t7wgkeos", 287, 7],
+    ["Walter Olmos", "Maldita sustancia", "p-CGJGxrUk0", 197, 4],
+    ["Walter Olmos", "Por lo que yo te quiero", "2-hVll22_GM", 243, 9],
+    ["Ulises Bueno", "Ahora mirame", "0FOVU2uDpgA", 275, 8],
+    ["Ulises Bueno", "Cuando quieras quiero", "iFtAGjdxCgc", 244, 8],
+    ["Ulises Bueno", "Dale vieja dale", "2pXb3Z9d-L8", 244, 8],
+    ["Ulises Bueno", "Gabriela", "yJgDphYugZI", 307, 8],
+    ["Ulises Bueno", "Infiel", "eX1jz44fyjw", 226, 8],
+    ["Ulises Bueno", "Intento", "t2eNyFVIgEc", 232, 7],
+    ["Ulises Bueno", "Me levanté", "Od4B31NeHO8", 209, 5],
+    ["Ulises Bueno", "Ojalá te enamores", "fle8PqvKUAg", 293, 7],
+    ["Ulises Bueno", "Sapo de otro pozo", "7JN5X12uy8Y", 253, 8],
+    ["Ulises Bueno", "Si yo fuese tú", "60GZbjz0pJA", 237, 7],
+    ["Ulises Bueno", "Soy", "BBDzuJMDZ-Y", 292, 8],
+    ["Rodrigo", "Amor de alquiler", "nC1rL978vb4", 259, 6],
+    ["Rodrigo", "Amor clasificado", "tMkQ2NLcnFw", 331, 7],
+    ["Rodrigo", "Cómo le digo", "vTvf-DHMp8Q", 304, 7],
+    ["Rodrigo", "La foto de tu cuerpo", "Nqb0zg6ygQM", 228, 6],
+    ["Rodrigo", "Fuego y pasión", "5Q5H5P-krlc", 260, 6],
+    ["Rodrigo", "La mano de Dios", "1nk3Z9SZv6k", 306, 7],
+    ["Rodrigo", "Ocho cuarenta", "1lUxSfe2ixM", 354, 8],
+    ["Rodrigo", "Por vivir jugando", "qiUl7DQ11WE", 200, 6],
+    ["Rodrigo", "El Potro", "H-NXrGHLvz0", 222, 3],
+    ["Rodrigo", "Qué ironía", "2hMRNQSmTfc", 215, 5],
+    ["Rodrigo", "Si tú supieras", "IBfFJHaECEI", 289, 6],
+    ["Rodrigo", "Soy cordobés", "25QLUfFRvf0", 305, 7],
+    ["Rodrigo", "Y voló, voló", "add8W0mEJAk", 248, 6],
+    ["Rodrigo", "Yerba mala", "P2BZLuiwlKQ", 335, 6],
+    ["La Mona Jiménez", "Amor secreto", "OYBubJ2KKe8", 236, 8],
+    ["La Mona Jiménez", "Celosa", "Wrxty6OT47Q", 223, 5],
+    ["La Mona Jiménez", "El federal", "S0hFMgUDWzc", 370, 8],
+    ["La Mona Jiménez", "Goma de mascar", "PhQENpq4xG8", 177, 6],
+    ["La Mona Jiménez", "El hijo de nadie", "Qf4d9pPLmaU", 329, 6],
+    ["La Mona Jiménez", "Luis", "krVZSva2Dyw", 259, 8],
+    ["La Mona Jiménez", "La luna", "TYctY_69Gfo", 261, 7],
+    ["La Mona Jiménez", "Mujer y amante", "nTuPLk0luR0", 234, 6],
+    ["La Mona Jiménez", "La novia blanca", "U_sk7Jnw5S0", 225, 6],
+    ["La Mona Jiménez", "Nueve y media", "l_mcbb49eeY", 239, 7],
+    ["La Mona Jiménez", "Oh mami", "n3B8OVbxoSo", 228, 7],
+    ["La Mona Jiménez", "Paloma loca", "xvIAFhSec10", 153, 7],
+    ["La Mona Jiménez", "Quién se ha tomado todo el vino", "Zp8U4cqIRmM", 196, 7],
+    ["La Mona Jiménez", "Ramito de violetas", "hsx1vWqrnCQ", 312, 8],
+    ["La Mona Jiménez", "Tinta china", "AjpyLUaTQCk", 197, 7],
+    ["La Barra", "La carta", "ZXRWNty7FY4", 259, 8],
+    ["La Konga", "Cinco minutos", "HP4aACjGmtU", 200, 7],
+    ["La Konga y Nahuel Pennisi", "Universo paralelo", "ra4G7ooPV78", 229, 7],
+    ["La Konga", "El mismo aire", "nH0BPHqPogI", 210, 9],
+    ["La Konga", "Te mentiría", "M5a0LGbl2n0", 222, 6],
+    ["La Konga", "Ya no vuelvas", "6Grcwiqnju8", 206, 8],
+    ["La Konga", "Yo no te pido la luna", "bKafaUISlRk", 200, 7],
+    ["Banda XXI", "Eso duele", "q6rEmeTr48A", 233, 3],
+    ["Banda XXI", "Este loco que te mira", "pXTztld6wiI", 230, 6],
+    ["Banda XXI", "Mi historia entre tus dedos", "kVs-8hSHGFs", 172, 6],
+    ["Eugenia Quevedo y LBC", "Con otra", "7mAbju9OYuQ", 233, 7],
+    ["Eugenia Quevedo, LBC y Q' Lokura", "Hoy tengo ganas de ti", "uDKixM5pdjA", 242, 5],
+    ["Q' Lokura", "Me duele tu nombre", "ENO3_vXecQY", 237, 9],
+    ["Q' Lokura", "Mil preguntas", "Gpy6K9CMhLs", 165, 7],
+    ["Q' Lokura y Los Herrera", "Carita triste", "KHBnZAkwvp0", 157, 8],
+    ["Q' Lokura y Los Herrera", "Cuidado que te supero", "yJeaq15-gYs", 168, 7],
+    ["Q' Lokura", "Yo era", "ZiE3jKg-j9g", 198, 7],
+    ["Damián Córdoba", "Ojalá", "uElELI3kL5g", 216, 6],
+    ["Damián Córdoba", "Qué tal", "PWv5XuU158E", 194, 8],
+    ["Dale Q' Va", "Puño de diamantes", "modOBa38CcY", 254, 8],
+    ["Sebastián", "Tu cariño se me va", "dQ0v-B28EhI", 224, 7],
+    ["Sebastián", "En un cuarto de hotel", "SqbXTOlFY8E", 225, 8],
+    ["Rodrigo", "Lo mejor del amor", "aUXQBi_t_58", 241, 3],
+    ["Luck Ra y BM", "La morocha", "RRsMj0lGKSs", 138, 5],
+    ["La Mona Jiménez", "Beso a beso", "-T2C7L_C6U8", 285, 5]
+  ],
+  "Cachengue": [
+    ["Los Ángeles Azules y Tini", "Pa' él", "4SxazqdCf-c", 202, 4],
+    ["Aventura y Don Omar", "Ella y yo", "xzANkdcvjoc", 295, 9],
+    ["Bad Bunny y Bomba Estéreo", "Ojitos lindos", "ocQ8RYO_2Fg", 280, 8],
+    ["Bad Bunny, Ozuna y Farruko", "Diles", "0ZcMm4FDKGE", 280, 6],
+    ["Bad Bunny", "Tití me preguntó", "swObP-ES85E", 262, 9],
+    ["Emilia", "La balada", "v3wrje9HMqA", 178, 6],
+    ["Emilia", "Mi otra mitad", "mo5xKzhNbzE", 182, 6],
+    ["Emilia y Tini", "La original", "5v5dcduj-mo", 146, 7],
+    ["Tini y L-Gante", "Bar", "YJf__32QpiI", 168, 6],
+    ["Becky G y Bad Bunny", "Mayores", "D5i6DqQSXfk", 235, 7],
+    ["Duki, Nicki Nicole y Bizarrap", "Ya me fui", "8rx2vBfeY8w", 190, 5],
+    ["Shakira y Maluma", "Chantaje", "7dHsN6VEbgE", 193, 8],
+    ["Shakira y Bizarrap", "Session 53", "s471VLwZ7bc", 218, 7],
+    ["Karol G y Maluma", "Créeme", "oA86f5zqMfE", 208, 8],
+    ["Karol G", "Ahora me llama", "NfnRkNwD3Zs", 221, 7],
+    ["Karol G y Shakira", "TQG", "VMpaaThux2c", 225, 9],
+    ["Karol G y Nicki Minaj", "Tusa", "-4DJEjha5u8", 208, 9],
+    ["Daddy Yankee", "Mayor que yo", "u8Hf3eFni_A", 271, 7],
+    ["Daddy Yankee", "Llamado de emergencia", "Pc75d-FFLKY", 247, 7],
+    ["Daddy Yankee", "Lo que pasó, pasó", "LcPUPXPq5zo", 230, 6],
+    ["Daddy Yankee", "Pose", "HZae7fKO_1E", 237, 5],
+    ["Daddy Yankee", "Gasolina", "rs_hGhUPz_0", 192, 7],
+    ["Duki, Emilia, Tiago PZK y más", "Los del espacio", "6KMm-d72OTc", 340, 8],
+    ["L-Gante", "El día más feliz", "qkKaqNppvs4", 346, 5],
+    ["L-Gante y Papu DJ", "L-Gante RKT", "_apW3xLgws4", 179, 6],
+    ["L-Gante y Bizarrap", "Session 38", "WpDjYqSOGHM", 196, 7],
+    ["L-Gante y Negro Dub", "El último romántico", "nVmtYST-UAw", 249, 5],
+    ["Damas Gratis y L-Gante", "Perrito malvado", "zgWWMlXeB8k", 284, 6],
+    ["Don Omar", "Dile", "wfZkFAeGbJc", 229, 6],
+    ["Don Omar", "Diva virtual", "vA05begR15E", 249, 5],
+    ["Don Omar y Natti Natasha", "Dutty love", "dNDRy0_G5so", 302, 7],
+    ["Don Omar", "Pobre diabla", "GxtoJB5-Eu4", 265, 6],
+    ["Don Omar", "Salió el sol", "ETL4be9HB9k", 331, 6],
+    ["Maluma", "Borró cassette", "_WaxARUrbz0", 235, 7],
+    ["Maluma", "Felices los 4", "yNCjLEwlcIs", 233, 8],
+    ["Héctor El Father, Wisin y Yandel", "El teléfono", "urPRtYFRhsY", 252, 7],
+    ["Lali", "Boomerang", "qHcvKfhXapw", 295, 5],
+    ["Lali", "Del otro lado", "7YXNCgbNe8g", 219, 7],
+    ["Lali", "Ego", "cemlsPYkGZM", 269, 6],
+    ["Lali", "Fanático", "uop_wDRDYXg", 179, 4],
+    ["Lali", "Plástico", "UuVMFFIPFLY", 246, 4],
+    ["Lali", "Quiénes son", "7lg6Qdb6fIk", 163, 4],
+    ["Lali", "Único", "GqIcLxKHEGs", 223, 5],
+    ["Trueno y Nicki Nicole", "Mamichula", "e9dC13E5qsI", 220, 6],
+    ["María Becerra", "7 vidas", "U9BDmGSf7E0", 160, 6],
+    ["María Becerra", "Episodios", "m6kKn9Db8-c", 154, 6],
+    ["María Becerra", "Infinitos como el mar", "aHMxRUoVl6k", 210, 6],
+    ["María Becerra e Ivy Queen", "Primer aviso", "pFRO9jBhleM", 179, 5],
+    ["María Becerra", "Ojalá", "dSRYSwEdArY", 171, 7],
+    ["María Becerra y Paulo Londra", "Ramen para dos", "luKwYBkkJBI", 235, 7],
+    ["María Becerra y Tini", "Hasta que me enamoro", "TggwH4t3qjY", 181, 5],
+    ["Tini y María Becerra", "Miénteme", "TqNj9zLaCMA", 179, 9],
+    ["Nicki Nicole y Bizarrap", "Cuando te veo (Session 13)", "kUyFRC1qNVw", 148, 8],
+    ["Nicki Nicole y Milo J", "Dispara", "Oe9VaCewbks", 145, 7],
+    ["Nicki Nicole", "Wapo traketero", "mg_8Ii5J4rk", 171, 7],
+    ["Nicki Nicole y Dread Mar I", "Verte", "JIEoAVsXIrY", 175, 5],
+    ["El Noba", "Tamo chelo", "BpQxQzX5EqA", 111, 6],
+    ["Tiago PZK, LIT killah, María Becerra y Nicki Nicole", "Entre nosotros", "O3garlMS-00", 285, 7],
+    ["Tini", "36 vidas", "dnUAZQJzbLg", 175, 4],
+    ["Tini", "Ángel", "Ex6hCD-8PGU", 219, 6],
+    ["Tini y Beéle", "Universidad", "ISXNulnWsbc", 169, 5],
+    ["Tini", "Buenos Aires", "Rvbj2Ykqd7Y", 201, 6],
+    ["Tini", "El cielo", "f6GNlQgl3QI", 189, 5],
+    ["Tini", "Las Jordans", "AcpE0WS0hrg", 145, 5],
+    ["Tini", "Posta", "UkW1YzMd6J4", 120, 5],
+    ["Tini", "Si tú te vas", "3_nF4QUygyI", 221, 7],
+    ["Tini", "Te pido", "h0CQZzJYrj0", 173, 5],
+    ["Tini", "Tinta 90", "06-NFxrnGbc", 163, 6],
+    ["Tini", "La triple T", "eyc-S-zEJQ4", 180, 7],
+    ["Tini y Ulises Bueno", "Dos amantes", "d8qgf3PA8j0", 196, 4],
+    ["Los Wachiturros", "Tirate un paso", "KYP4voc7d8k", 186, 5],
+    ["Wisin y Yandel", "Ahora es", "12rPTJqfbV0", 237, 4],
+    ["Wisin y Yandel", "Dime qué te pasó", "plttPmpj1KA", 284, 5],
+    ["Wisin y Yandel", "Llamé pa' verte", "H86uKaX0I_A", 175, 5],
+    ["Wisin y Yandel", "Mírala bien", "14hybJWI8no", 175, 5],
+    ["Wisin y Yandel", "Pam pam", "el2e0DDOxkI", 206, 5],
+    ["Wisin y Yandel", "Pegao", "1k54-86-fYs", 229, 4],
+    ["Wisin y Yandel", "Rakata", "PHnw_IUcNDk", 160, 5],
+    ["Wisin y Yandel", "Sexy movimiento", "ndaK4jThR_w", 220, 6],
+    ["Wisin y Yandel", "Yo te quiero", "Ne5yLwKflYU", 218, 5],
+    ["Don Omar y Lucenzo", "Danza kuduro", "_M57hm9zQIc", 216, 6],
+    ["Maluma", "Hawái", "m2btpIy69zQ", 234, 9],
+    ["Karol G", "Si antes te hubiera conocido", "RbJe6mcqIPo", 168, 9],
+    ["Grupo Frontera y Bad Bunny", "Un x100to", "WRDJ4U5DED4", 201, 8],
+    ["Bad Bunny", "Baile inolvidable", "5eT7aO_Ygko", 348, 3]
+  ],
+  "Pop latino": [
+    ["La Oreja de Van Gogh", "20 de enero", "jQs7wK84wIs", 230, 6],
+    ["La Oreja de Van Gogh", "Jueves", "JKRpNZuNOao", 245, 8],
+    ["La Oreja de Van Gogh", "Cuéntame al oído", "BUQWvvijjdo", 198, 6],
+    ["La Oreja de Van Gogh", "Deseos de cosas imposibles", "E4sRkYO0GkM", 207, 7],
+    ["La Oreja de Van Gogh", "Dulce locura", "6VblakZPD-I", 220, 5],
+    ["La Oreja de Van Gogh", "Inmortal", "n1-wg9nHydo", 252, 5],
+    ["La Oreja de Van Gogh", "Muñeca de trapo", "VmvA5uJow90", 243, 6],
+    ["La Oreja de Van Gogh", "París", "IwrJviM3Qy4", 275, 4],
+    ["La Oreja de Van Gogh", "La playa", "EL9SRPfn8oM", 260, 9],
+    ["La Oreja de Van Gogh", "Puedes contar conmigo", "D0RaHqXGwFg", 242, 6],
+    ["La Oreja de Van Gogh", "Rosas", "456YNhABfhI", 251, 9],
+    ["La Oreja de Van Gogh", "Vestido azul", "DGmVTWxzz3s", 195, 5],
+    ["Thalía", "A quién le importa", "s4WwutT-Uxo", 222, 9],
+    ["Thalía", "Amor a la mexicana", "t5f422KSjuk", 268, 7],
+    ["Chayanne", "Bailando bachata", "fLDzTeRHl_s", 177, 8],
+    ["Chayanne", "Dejaría todo", "CMRZVNJJANg", 309, 8],
+    ["Chayanne", "Pienso en ti", "H3TwSTh1Wes", 274, 5],
+    ["Chayanne", "Provócame", "UrTNPAePxlc", 260, 6],
+    ["Chayanne", "Quisiera ser", "zsd5omFpl8c", 273, 5],
+    ["Chayanne", "Tiempo de vals", "y-WYYIFYbLU", 229, 5],
+    ["Chayanne", "Torero", "DeBuHxF0rFA", 246, 7],
+    ["Chayanne", "Y tú te vas", "GPVxL2Yz-8w", 280, 8],
+    ["Chayanne", "Un siglo sin ti", "GVXctriK_9A", 288, 8],
+    ["Chayanne", "Volver a nacer", "L3teoUrCJfw", 299, 5],
+    ["Belinda", "Luz sin gravedad", "yMnAAJTLcbA", 259, 8],
+    ["Carlos Vives y Shakira", "La bicicleta", "gzzLTaU_yXA", 229, 9],
+    ["Carlos Vives y Sebastián Yatra", "Robarte un beso", "smgLCk7MhKg", 212, 6],
+    ["Camila", "Mientes", "EklsRMT81Kw", 221, 9],
+    ["Camila", "Todo cambió", "TXrC_raRhXs", 207, 8],
+    ["Enrique Iglesias", "Bailando", "mgPf4mYE-fw", 260, 8],
+    ["Enrique Iglesias", "Experiencia religiosa", "ITjerc_pQu4", 256, 6],
+    ["Enrique Iglesias", "Héroe", "-3xEtSRVSV4", 266, 7],
+    ["Enrique Iglesias y Juan Luis Guerra", "Cuando me enamoro", "Y0qaigfNBUQ", 218, 7],
+    ["Enrique Iglesias y Marco Antonio Solís", "El perdedor", "bh1I62CK1Io", 210, 7],
+    ["Gloria Trevi", "Pelo suelto", "rBjPHD1KwnA", 232, 5],
+    ["Gloria Trevi", "Todos me miran", "1EuBPfJ713c", 215, 9],
+    ["Julieta Venegas", "Eres para mí", "SL5-hKjyu2k", 211, 5],
+    ["Julieta Venegas", "Limón y sal", "9tsYPWc4pE4", 226, 8],
+    ["Julieta Venegas", "Me voy", "njs0Pa9q89c", 203, 7],
+    ["Laura Pausini", "En ausencia de ti", "c1i1Pvoo6B4", 284, 6],
+    ["Laura Pausini", "Entre tú y mil mares", "JUnNQJn4ZV4", 246, 6],
+    ["Laura Pausini", "Se fue", "ASzZCnEZiMo", 301, 7],
+    ["Laura Pausini", "Volveré junto a ti", "k8jHxqz0sjE", 249, 6],
+    ["Luis Fonsi", "No me doy por vencido", "wcqvM2Y04Kc", 245, 9],
+    ["Natalia Lafourcade", "Hasta la raíz", "I12qxf5Kr2c", 239, 9],
+    ["Natalia Lafourcade", "Tú sí sabes quererme", "POXJjDGdg6E", 242, 7],
+    ["Paulina Rubio", "Lo haré por ti", "dBnwaVK4LR8", 272, 6],
+    ["Paulina Rubio", "Ni una sola palabra", "pAy7Im7Wh4o", 242, 7],
+    ["Paulina Rubio", "Tal vez, quizá", "M1gJeUpj3v8", 276, 6],
+    ["Paulina Rubio", "Te quise tanto", "qIrlg18rWUk", 217, 5],
+    ["Paulina Rubio", "El último adiós", "672LeYcF7m0", 261, 8],
+    ["Paulina Rubio", "Yo no soy esa mujer", "q-Ehu-OFML8", 224, 7],
+    ["Reik", "Creo en ti", "LnkcDQmNGq0", 169, 7],
+    ["Reik", "Sabes", "4LjZ3hqB7I8", 223, 7],
+    ["Reik", "Ya me enteré", "5_ksswVLgkM", 213, 9],
+    ["Reik", "Yo quisiera", "3rABQ6a5qmI", 234, 9],
+    ["Ricky Martin", "Asignatura pendiente", "hMFhXarfYTg", 249, 7],
+    ["Ricky Martin", "La copa de la vida", "05IvyUP2wiY", 283, 5],
+    ["Ricky Martin", "Disparo al corazón", "bPAMIJpwOhg", 245, 7],
+    ["Ricky Martin", "Fuego de noche, nieve de día", "R7tEU1iqxZQ", 298, 8],
+    ["Ricky Martin", "Pégate", "OQliHZue3go", 241, 7],
+    ["Ricky Martin", "Tal vez", "Au_7mJiR8LY", 280, 7],
+    ["Ricky Martin", "Te extraño, te olvido, te amo", "N4Mot-J9kAQ", 282, 8],
+    ["Ricky Martin", "Tu recuerdo", "-P3Nv_hvsl0", 235, 8],
+    ["Ricky Martin", "Vuelve", "CJfw7HG7AzU", 267, 7],
+    ["Ricky Martin y Yotuel", "La mordidita", "qCwdCbIvWN4", 225, 7],
+    ["Shakira", "Antología", "FV8nes2mEUQ", 271, 8],
+    ["Shakira", "Ciega, sordomuda", "esgg5swVSCw", 297, 7],
+    ["Shakira", "Las de la intuición", "kv7iRaVpXYA", 221, 7],
+    ["Shakira", "Loba", "7VNJWoVgQVk", 193, 8],
+    ["Shakira", "Pies descalzos, sueños blancos", "2MRupb9rMBU", 221, 6],
+    ["Shakira", "Te aviso, te anuncio", "vg0qkfqfML4", 224, 6],
+    ["Shakira", "Waka waka (Esto es África)", "FDaE9SgBtB4", 228, 8],
+    ["Shakira y Alejandro Sanz", "La tortura", "FynXV_rvm6M", 224, 6],
+    ["Sin Bandera", "Entra en mi vida", "XQyaX-lwwQE", 262, 9],
+    ["Sin Bandera", "Mientes tan bien", "ArOnpzYMt0o", 237, 8],
+    ["Sin Bandera", "Te vi venir", "LM3BXu2qsHM", 206, 8],
+    ["Luis Fonsi y Daddy Yankee", "Despacito", "QThJlC1W5hQ", 249, 9]
+  ],
+  "Románticos y baladas": [
+    ["Cacho Castaña", "Café La Humedad", "DDh1z2D9RTE", 224, 5],
+    ["Cacho Castaña", "Garganta con arena", "UAmHrH02eTk", 198, 7],
+    ["Cacho Castaña", "Ojalá que no puedas", "bCcJp0VlgEI", 230, 6],
+    ["Cacho Castaña", "Para vivir", "u-K9TsMDnLU", 256, 7],
+    ["Cacho Castaña", "Qué tango hay que cantar", "XdTHAKmYLYw", 255, 5],
+    ["Cacho Castaña", "Voy camino a los 50", "8MrvHJA3uzo", 192, 7],
+    ["Cacho Castaña", "Cacho de Buenos Aires", "y23rs-sZaVg", 143, 4],
+    ["Cacho Castaña", "Quieren matar al ladrón", "z8s-8PoBHCg", 171, 8],
+    ["Cacho Castaña", "La reina de la bailanta", "duaxyTFBUMM", 193, 8],
+    ["Cacho Castaña", "A mi manera", "2RKK8IsClFg", 297, 7],
+    ["Cacho Castaña", "Ha vuelto el matador", "la7LAqJts5E", 178, 7],
+    ["Ricardo Arjona", "A ti", "gAXQgQ_Q2qA", 289, 6],
+    ["Ricardo Arjona", "Acompáñame a estar solo", "WS9zYBXQnrs", 290, 7],
+    ["Ricardo Arjona", "Cómo duele", "RmPDFgAm1pA", 223, 7],
+    ["Ricardo Arjona", "Cuándo", "K1R4wPKZx98", 281, 6],
+    ["Ricardo Arjona", "Dime que no", "vB9Wu4T0Ao0", 260, 7],
+    ["Ricardo Arjona y Gaby Moreno", "Fuiste tú", "XbmTN4QneuY", 267, 9],
+    ["Ricardo Arjona", "Historia de taxi", "0Ocjrgws_iY", 396, 6],
+    ["Ricardo Arjona", "Lo poco que tengo", "94qUwgNUCRM", 232, 5],
+    ["Ricardo Arjona", "Minutos", "x8NXZFGTfQ8", 274, 6],
+    ["Ricardo Arjona", "El problema", "KbiP7hAnkbA", 284, 5],
+    ["Ricardo Arjona", "Quiero", "BmKcmhYCvsk", 305, 6],
+    ["Ricardo Arjona", "Señora de las cuatro décadas", "j7wO-eoYLLc", 301, 7],
+    ["Ricardo Arjona", "Te conozco", "hYQPqFXgeQ0", 257, 8],
+    ["Ricardo Arjona", "Si tú no existieras", "1SXt2a-1kJ0", 241, 5],
+    ["Sandro", "Así", "ub0EfUQiylU", 208, 6],
+    ["Sandro", "El maniquí", "6XLjXQP8Wc4", 210, 7],
+    ["Sandro", "Penumbras", "96yDUwAhcqc", 233, 9],
+    ["Sandro", "Por ese palpitar", "h89ClYqOhd8", 232, 7],
+    ["Sandro", "Porque yo te amo", "2AfdDaJppdU", 233, 9],
+    ["Sandro", "Rosa, Rosa", "MRkKKMXN_Ss", 167, 7],
+    ["Sandro", "Te propongo", "Ibf2CkZD1BE", 159, 7],
+    ["Sandro", "Tengo", "bWesa7OXqq0", 139, 5],
+    ["Sandro", "Una muchacha y una guitarra", "MUZGDnR-I70", 153, 5],
+    ["Sandro", "La vida sigue igual", "WBGP00t81Hs", 197, 7],
+    ["Sandro", "Trigal", "vnuIoanYQ1o", 199, 6],
+    ["Ricardo Montaner", "Déjame llorar", "ThiTS67kAQc", 286, 7],
+    ["Ricardo Montaner", "Castillo azul", "1gi3W_yRGD0", 265, 6],
+    ["Ricardo Montaner", "La cima del cielo", "Url-aDAxqRI", 281, 8],
+    ["Ricardo Montaner", "Me va a extrañar", "_Be6U2nGGx4", 266, 8],
+    ["Ricardo Montaner", "Tan enamorados", "iAJxtaIjbOw", 259, 8],
+    ["Ricardo Montaner", "Yo puedo hacer", "VKuu9ZZj_3g", 252, 5],
+    ["Luis Miguel", "Ahora te puedes marchar", "cCvwZVKXu1g", 209, 8],
+    ["Luis Miguel", "La bikina", "wt-pY4mI2rs", 192, 9],
+    ["Luis Miguel", "Culpable o no", "L5_3e5Fqh0M", 238, 8],
+    ["Luis Miguel", "Entrégate", "0SnJ8besOzg", 272, 7],
+    ["Luis Miguel", "Fría como el viento", "i9sUEKCvO9o", 237, 7],
+    ["Luis Miguel", "Hasta que me olvides", "CFIBwe105uQ", 285, 9],
+    ["Luis Miguel", "La incondicional", "8t7i55m1F8M", 283, 8],
+    ["Luis Miguel", "La media vuelta", "Q4GDFh6VIFo", 163, 8],
+    ["Luis Miguel", "El reloj", "HwXw0KRkc6k", 189, 7],
+    ["Luis Miguel", "Será que no me amas", "ReH1q1d9y1w", 249, 6],
+    ["Luis Miguel", "Si nos dejan", "GgAJOEkji1A", 167, 9],
+    ["Luis Miguel", "Tengo todo excepto a ti", "IfilHeNk6V8", 274, 9],
+    ["Cristian Castro", "Azul", "QZ_m1Fh81yI", 264, 8],
+    ["Cristian Castro", "Lloviendo estrellas", "sIBVPVNVr04", 257, 8],
+    ["Cristian Castro", "Mi vida sin tu amor", "cLMLZ9FG8m0", 219, 7],
+    ["Cristian Castro", "La nave del olvido", "S1FiNSSGMK8", 239, 6],
+    ["Cristian Castro", "No podrás", "B9uFMPnjL3Y", 241, 9],
+    ["Cristian Castro", "Nunca voy a olvidarte", "VNiI-h7tlVw", 311, 7],
+    ["Cristian Castro", "Si tú me amaras", "VlEXfrTETVI", 268, 4],
+    ["Cristian Castro", "Lloran las rosas", "9CcsFTFVHbE", 283, 7],
+    ["Cristian Castro", "Por amarte así", "sjq7oiPAwoc", 283, 8],
+    ["Cristian Castro", "Yo quería", "hOtWRd85B-w", 260, 8],
+    ["Cristian Castro", "Volver a amar", "Y_hbcsnjpAU", 294, 9],
+    ["Alejandro Lerner", "Algo de mí en tu corazón", "zfrqgZsLWc8", 297, 5],
+    ["Alejandro Lerner", "Amarte así", "PCHkEnwrwBI", 225, 6],
+    ["Alejandro Lerner", "Cambiar el mundo", "rtHc-hJ5lvw", 325, 2],
+    ["Alejandro Lerner", "Cuatro estrofas", "7duzRmS8OxA", 181, 4],
+    ["Alejandro Lerner", "Después de ti", "U1N7r8INaz4", 278, 7],
+    ["Alejandro Lerner", "Juntos para siempre", "5Lu8uCdhOi8", 276, 5],
+    ["Alejandro Lerner", "No hace falta que lo digas", "sp1mPh5D-mY", 353, 7],
+    ["Alejandro Lerner", "Todo a pulmón", "pz3Jcdu-B4Q", 292, 7],
+    ["Alejandro Lerner", "Volver a empezar", "8Hwu3Sg8JRE", 276, 6],
+    ["Alejandro Sanz", "Amiga mía", "Q45rsd2QqpY", 306, 8],
+    ["Alejandro Sanz", "Corazón partío", "LYiI-QCFIoQ", 332, 8],
+    ["Alejandro Sanz", "Pisando fuerte", "rO6JmoeXM_0", 290, 6],
+    ["Axel", "Aire", "7R_4iTnw2ms", 211, 6],
+    ["Axel", "Amo", "Ax45Fa9xJ4I", 219, 8],
+    ["Axel", "Afinidad", "eOu_UjQa8T0", 217, 4],
+    ["Axel", "Celebra la vida", "tkACCHeLQao", 211, 6],
+    ["Axel", "Me puedes de punta a punta", "2zwpUmRV6K8", 241, 4],
+    ["Axel", "Qué estás buscando", "hHle15o8eeU", 246, 5],
+    ["Axel", "Te voy a amar", "b-W8xMjwock", 259, 6],
+    ["Axel", "Tu amor por siempre", "BeRd-zMPauE", 298, 5],
+    ["Axel", "¿Y qué?", "5ykFuncwcW4", 211, 6],
+    ["José Luis Perales", "¿Y cómo es él?", "Imq8ep35e44", 261, 9],
+    ["José Luis Perales", "Me llamas", "pchlVRJ6pY8", 290, 9],
+    ["José Luis Perales", "Por amor", "Bvt9btpQPrc", 202, 6],
+    ["José Luis Perales", "Qué pasará mañana", "8MH2bbAQ2X8", 221, 9],
+    ["José Luis Perales", "Te quiero", "vykR4cobUKo", 241, 8],
+    ["José Luis Perales", "Y te vas", "waO2QoNrDPE", 281, 6],
+    ["José Luis Perales", "Tentaciones", "EH5pBZp9HXg", 283, 6],
+    ["José Luis Perales", "Un velero llamado libertad", "Mn-v-ojazaw", 236, 8],
+    ["Camilo Sesto", "El amor de mi vida", "5l3rZERSu2E", 329, 7],
+    ["Camilo Sesto", "Perdóname", "ChkhF6up2Z8", 249, 9],
+    ["Camilo Sesto", "¿Quieres ser mi amante?", "-a8uYvAjuDM", 237, 9],
+    ["Camilo Sesto", "Vivir así es morir de amor", "OMWahyEJooY", 222, 8],
+    ["Franco De Vita y Alejandra Guzmán", "Tan solo tú", "-n8Kmp7a2L0", 239, 7],
+    ["Franco De Vita y Sin Bandera", "Si la ves", "fnLf9Z32zZM", 264, 7],
+    ["Franco De Vita", "Tú de qué vas", "eTQJli_5tyg", 240, 8],
+    ["Franco De Vita", "Un buen perdedor", "Yio9HYChGZU", 251, 8],
+    ["Leonardo Favio", "Ding dong, estas cosas del amor", "8mJOtgUmfAM", 237, 7],
+    ["Leonardo Favio", "Ella ya me olvidó", "Ed6x0_A5ZBg", 237, 9],
+    ["Leonardo Favio", "Fuiste mía un verano", "NS5VOMvYduI", 180, 9],
+    ["Leonardo Favio", "Hoy corté una flor", "xBsRMmurRJU", 205, 7],
+    ["Leonardo Favio", "O quizás simplemente le regale una rosa", "xRjN62k3A-g", 221, 6],
+    ["Leonardo Favio", "Quiero aprender de memoria", "X2kM5nxru40", 218, 8],
+    ["Palito Ortega", "Corazón contento", "Dhys234DY_o", 181, 7],
+    ["Palito Ortega", "La felicidad", "nIeHtp7SNUQ", 158, 6],
+    ["Palito Ortega", "Prometimos no llorar", "QCNl7r60Q-A", 210, 6],
+    ["Palito Ortega", "Un muchacho como yo", "IIv7TfTP-qA", 137, 6],
+    ["Palito Ortega", "Vestida de novia", "VMfVnoOhh_M", 191, 6],
+    ["Pimpinela", "A esa", "B4hyF7yC1dg", 204, 9],
+    ["Pimpinela", "Ahora decide", "dn5skDaNmZY", 227, 6],
+    ["Pimpinela", "Dímelo delante de ella", "Fwkc6y0fyhA", 169, 7],
+    ["Pimpinela y Dyango", "Por ese hombre", "ow0U1Wf-jbM", 296, 7],
+    ["Pimpinela", "Olvídame y pega la vuelta", "cQWD8JZQPXE", 202, 9],
+    ["Pimpinela", "Una estúpida más", "4Rf6FZgWMSM", 184, 5],
+    ["Pimpinela", "Valiente", "rSOmvAP1DA0", 191, 6],
+    ["Pimpinela", "Vivir sin ti no puedo", "370bpw3ZxEU", 215, 5],
+    ["Pimpinela", "Yo, dueña de la noche", "0oYskf1mlpU", 282, 6],
+    ["Sergio Denis", "Cada vez que sale el sol", "GxyViEHeFeQ", 239, 4],
+    ["Sergio Denis", "Nunca supe más de ti", "Qk2g9a9r5Gk", 245, 6],
+    ["Sergio Denis", "Cómo estás, querida", "1n-Z3t06xXk", 180, 5],
+    ["Sergio Denis", "Dame luz", "GCQt8RNF3B0", 226, 5],
+    ["Sergio Denis", "Solo sabe Dios", "Na3_dptFsNc", 237, 5],
+    ["Sergio Denis", "Los sonidos del silencio", "uvMx3Yau83o", 183, 7],
+    ["Sergio Denis", "Te quiero tanto", "N65AOoSj6_k", 214, 5],
+    ["Valeria Lynch", "Como una loba", "QUmit9fefp8", 227, 6],
+    ["Valeria Lynch", "La extraña dama", "vnu3akoX4Eo", 272, 6],
+    ["Valeria Lynch", "Fuera de mi vida", "ftpBIV4Qc5Q", 240, 6],
+    ["Valeria Lynch", "Mentira", "41mx0V8v0tM", 291, 5],
+    ["Valeria Lynch", "Qué ganas de no verte nunca más", "KOy5iDEZbas", 195, 7],
+    ["Valeria Lynch", "Qué mal elegiste", "e3lua82qn1Q", 238, 5],
+    ["Valeria Lynch", "Señor amante", "0uEXBkjLSbI", 264, 7],
+    ["Luciano Pereyra", "Cómo puedes vivir sin mí", "DoKiYcHGGGA", 268, 6],
+    ["Luciano Pereyra", "Como tú", "k1bWMuRsqrs", 225, 6],
+    ["Luciano Pereyra", "Córdoba sin ti", "eRcETTv9fYc", 237, 5],
+    ["Luciano Pereyra", "Desde que tú te has ido", "3lKwKwxxQ74", 218, 7],
+    ["Luciano Pereyra", "La distancia", "_bqE3fyyISU", 215, 5],
+    ["Luciano Pereyra", "Enséñame a vivir sin ti", "gxWEmjDC3Nk", 210, 8],
+    ["Luciano Pereyra", "Porque aún te amo", "ikqePuKyEX4", 224, 6],
+    ["Luciano Pereyra", "Sin testigos", "OoSgQXkZ9Mg", 225, 8],
+    ["Luciano Pereyra", "Tu dolor", "30nAHZ-Blpc", 244, 8],
+    ["Luciano Pereyra", "Si no es muy tarde", "jLU5CoZOs1Y", 248, 8],
+    ["Luciano Pereyra y Los Ángeles Azules", "Una mujer como tú", "X7ryYKbxTs4", 258, 3]
+  ],
+  "Rock argentino": [
+    ["Andrés Calamaro y Luca Prodan", "Años", "jKfSnNCgUJU", 190, 1],
+    ["Attaque 77", "Arrancacorazones", "Fyxtms8cFx0", 275, 5],
+    ["Attaque 77", "Beatle", "gA_3TA_Qfa8", 213, 2],
+    ["Attaque 77", "Hacelo por mí", "8qiEck_ISUs", 230, 8],
+    ["Attaque 77", "Porque te vas", "Cv_Ug8QIORg", 176, 3],
+    ["Attaque 77", "Western", "9yUB9d-HqcI", 248, 3],
+    ["La Beriso", "Ella", "4dZVr53pA5E", 341, 2],
+    ["La Beriso", "Mi destino", "6Ez-Em-zyRc", 265, 2],
+    ["La Beriso", "Cómo olvidarme", "iVcbWx9FAfQ", 287, 9],
+    ["La Beriso y Víctor Heredia", "Sobreviviendo", "SpMvexYABZE", 395, 7],
+    ["La Beriso", "Traicionero", "yx3F4HR79Ro", 303, 7],
+    ["Bersuit Vergarabat", "Mi caramelo", "_5cBFxtm4F0", 214, 7],
+    ["Bersuit Vergarabat", "La argentinidad al palo", "EyHdcmC0hFk", 330, 3],
+    ["Bersuit Vergarabat", "Murguita del sur", "IJcYYy6oVaQ", 302, 6],
+    ["Bersuit Vergarabat", "Perro amor explota", "qBDQXRbJbzk", 269, 4],
+    ["Bersuit Vergarabat", "Se viene el estallido", "WRKYdK7QELs", 216, 4],
+    ["Bersuit Vergarabat", "Sencillamente", "1jevESQfVm0", 308, 5],
+    ["Bersuit Vergarabat", "La soledad", "n-UUzmT4hpY", 281, 6],
+    ["Bersuit Vergarabat", "Señor Cobranza", "JuGDgt0_fWg", 260, 6],
+    ["Bersuit Vergarabat", "El tiempo no para", "bSvT-AjCwvo", 390, 2],
+    ["Bersuit Vergarabat", "Toco y me voy", "0H0DMqD3u5o", 246, 7],
+    ["Bersuit Vergarabat", "Un pacto", "n95LZmngrrw", 295, 6],
+    ["Bersuit Vergarabat", "Vuelos", "QEUIVzNoHiI", 349, 5],
+    ["Bersuit Vergarabat", "El viejo de arriba", "CXgc_kRksQg", 207, 5],
+    ["Charly García", "Buscando un símbolo de paz", "PoDHtNN1fXo", 268, 4],
+    ["Charly García", "Demoliendo hoteles", "Aovx_JGww40", 146, 5],
+    ["Charly García", "Los dinosaurios", "cFYc6EKhHbY", 222, 6],
+    ["Charly García", "Hablando a tu corazón", "nvZqi5pyBuE", 268, 5],
+    ["Charly García", "Inconsciente colectivo", "OjOF7Z31MUg", 185, 7],
+    ["Charly García", "Raros peinados nuevos", "ZCPihAnJfCI", 201, 6],
+    ["Charly García", "Rezo por vos", "7qNgtbE7TIA", 266, 6],
+    ["Charly García", "Yo no quiero volverme tan loco", "nwDTeXLImOc", 243, 5],
+    ["Charly García", "No voy en tren", "wfXYVNk6h5Q", 183, 7],
+    ["Charly García", "Nos siguen pegando abajo", "fRkjleJcOo4", 198, 6],
+    ["Charly García", "Promesas sobre el bidet", "0lUttmqHPfo", 169, 6],
+    ["Ciro y los Persas", "Me gusta", "DiJZRkW2vsE", 290, 3],
+    ["Ciro y los Persas", "Astros", "BNGAsZgl_os", 250, 6],
+    ["Ciro y los Persas", "Mírenla", "2rpXkSYTrFA", 275, 6],
+    ["Divididos", "El 38", "SQOhdvtARIs", 156, 4],
+    ["Divididos", "El arriero", "abI3NuBMxNU", 382, 6],
+    ["Divididos", "Qué ves", "IFMvpSbQz9Y", 329, 5],
+    ["Divididos", "Spaghetti del rock", "Yg1FRSsNnCA", 218, 7],
+    ["Intoxicados", "Está saliendo el sol", "rMV0lKQDgw8", 217, 4],
+    ["Intoxicados", "De la guitarra", "oC9whUeKEuw", 295, 5],
+    ["Intoxicados", "Quieren rock", "hSRAubKxtoE", 195, 5],
+    ["Intoxicados", "Se fue al cielo", "IXkWxoV405o", 221, 5],
+    ["Intoxicados", "Volver a casa", "KRhnXaR9mfA", 212, 4],
+    ["Intoxicados", "Nunca quise", "wGldXpxlpF4", 261, 5],
+    ["Intoxicados", "Una vela", "EPdr7yQYXPM", 252, 6],
+    ["Intoxicados", "Fuiste lo mejor", "dvG_71cYf8k", 262, 5],
+    ["Invisible", "El anillo del capitán Beto", "qZzFY2KA2C0", 286, 5],
+    ["Luis Alberto Spinetta", "Qué ves el cielo", "yE-YhM2HTtM", 141, 2],
+    ["Luis Alberto Spinetta", "Seguir viviendo sin tu amor", "zhxBFAOiD4k", 162, 7],
+    ["León Gieco", "La cigarra", "KaKixFekFYY", 264, 6],
+    ["León Gieco", "Cinco siglos igual", "4XwjcdJqm10", 264, 5],
+    ["León Gieco", "La colina de la vida", "JbUgdrPvsOM", 314, 5],
+    ["León Gieco", "El fantasma de Canterville", "NjZ9X2ozxzI", 271, 3],
+    ["León Gieco", "En el país de la libertad", "SroMoVOQBd8", 203, 5],
+    ["León Gieco", "Pensar en nada", "FHPqpeoGJ5o", 276, 5],
+    ["León Gieco", "Solo le pido a Dios", "D92EBnnwl_M", 154, 4],
+    ["Sumo", "Mejor no hablar de ciertas cosas", "bbWDfmQabfc", 285, 6],
+    ["Sumo", "Debede", "twX2_uISqlw", 173, 1],
+    ["Sumo", "Mañana en el Abasto", "UHoYzEB2krY", 251, 2],
+    ["Sumo", "El ojo blindado", "e6LIZJoSIxc", 143, 3],
+    ["Sumo", "Que me pisen", "OepC5wOGp2g", 276, 1],
+    ["Sumo", "La rubia tarada", "HzqDBVU23es", 238, 1],
+    ["Sumo", "Viejos vinagres", "7IeQUM2SHF0", 230, 1],
+    ["Las Pastillas del Abuelo", "El sensei", "H-7nsH1lZgU", 405, 1],
+    ["Las Pastillas del Abuelo", "Loco por volverla a ver", "CnILBib79Xc", 290, 6],
+    ["Las Pastillas del Abuelo", "Rompecabezas de amor", "OgYr4fWU48I", 312, 6],
+    ["Las Pastillas del Abuelo", "Calipso", "7fhB5ii6DyQ", 288, 5],
+    ["Los Redondos", "La bestia pop", "GB1uJYtj9BI", 263, 3],
+    ["Los Redondos", "Ji ji ji", "xq1h4X4I7vw", 352, 7],
+    ["Los Redondos", "Ñam fri frufi fali fru", "DgOS0-s9kzI", 176, 3],
+    ["Los Redondos", "Preso en mi ciudad", "0pkhMjUxEfA", 310, 3],
+    ["Los Redondos", "Salando las heridas", "JPCme4n_r2M", 307, 2],
+    ["Los Redondos", "Todo un palo", "4MuatVy_we0", 465, 3],
+    ["Los Redondos", "Un poco de amor francés", "vRQ2exVlwjE", 271, 3],
+    ["Los Redondos", "Vencedores vencidos", "GEC0Bw8p8mQ", 210, 6],
+    ["Los Redondos", "El pibe de los astilleros", "dwLr0xDmnbs", 221, 6],
+    ["Los Redondos", "Motor psico", "-Q3a021JqEw", 301, 5],
+    ["Los Piojos", "Bicho de ciudad", "Dhp2yd_MY9g", 324, 5],
+    ["Los Piojos", "Civilización", "cYAjADvPA1I", 332, 1],
+    ["Los Piojos", "Pacífico", "WunfZtAENew", 288, 4],
+    ["Los Piojos", "Tan solo", "vO5Q_F2lS5U", 242, 6],
+    ["Los Piojos", "Vine hasta aquí", "VjavcDG5Xtk", 279, 3],
+    ["Los Piojos", "Ruleta", "vq7oo6RVVvo", 265, 6],
+    ["Rata Blanca", "Mujer amante", "AULa5hlgLE4", 311, 9],
+    ["Rata Blanca", "La leyenda del hada y el mago", "giD1T0zJwr4", 329, 7],
+    ["Rata Blanca", "Aún estás en mis sueños", "zRHUO7gE0R4", 308, 7],
+    ["Rata Blanca", "Talismán", "tvo7lMtIJMg", 317, 6],
+    ["Rata Blanca", "El sueño de la gitana", "DbU0kopwYFI", 421, 6],
+    ["Ratones Paranoicos", "Carol", "5smUr9u7I-Q", 251, 0],
+    ["Ratones Paranoicos", "Rock del gato", "1DWbEuak9Rk", 204, 5],
+    ["Ratones Paranoicos", "Rock del pedazo", "03prqMAMYsM", 168, 2],
+    ["Ratones Paranoicos", "Sigue girando", "54sgdnKsfwI", 255, 4],
+    ["La Renga", "Balada del diablo y la muerte", "1s2-BKkQO6Q", 351, 7],
+    ["La Renga", "Cuando estés acá", "dZG6m9lzczI", 304, 5],
+    ["La Renga", "La razón que te demora", "3hk_BFPCouU", 273, 2],
+    ["La Renga", "El revelde", "EqASEbjJFhw", 217, 5],
+    ["La Renga", "Veneno", "ORzXXjS9ku8", 268, 5],
+    ["La Renga", "Triste canción de amor", "gOcBgOvceNY", 311, 5],
+    ["La Renga", "El final es en donde partí", "1qfZdgQZvIo", 279, 7],
+    ["La Renga", "Panic show", "Aii71_PXhVo", 187, 5],
+    ["La Renga", "En el baldío", "II-1DVlP55c", 257, 5],
+    ["Serú Girán", "Canción de Alicia en el país", "XYfNIjHdnok", 278, 5],
+    ["Serú Girán", "Seminare", "UvlT01TzSm8", 279, 8],
+    ["Sui Generis", "Canción para mi muerte", "W80O3XS5jZg", 231, 7],
+    ["Sui Generis", "Cuando comenzamos a nacer", "c9_GDn0cZ58", 174, 5],
+    ["Sui Generis", "Estación", "4SWaglp4pC4", 85, 5],
+    ["Sui Generis", "Lunes otra vez", "cWjRV5Gy8WU", 189, 2],
+    ["Sui Generis", "Natalio Ruiz", "6ysLuVlT50A", 230, 4],
+    ["Sui Generis", "Rasguña las piedras", "PMX8vIqEFNg", 202, 6],
+    ["Sui Generis", "Necesito", "67eq3yRD1sM", 129, 5],
+    ["Viejas Locas", "Homero", "27x1_Id91WY", 241, 6],
+    ["Viejas Locas", "Lo artesanal", "w-oWkmjGiCE", 316, 5],
+    ["Viejas Locas", "Qué vas a hacer tan sola hoy", "n_zc8xQITrk", 230, 5],
+    ["Viejas Locas", "Me gustas mucho", "GxZVoGN3TTo", 198, 7],
+    ["Memphis La Blusera", "La bifurcada", "vhIq3UuZgdQ", 282, 7],
+    ["Los Piojos", "El farolito", "GqIBO5W-sj0", 256, 4],
+    ["Divididos", "Par mil", "sDG4oB3GcGc", 214, 6],
+    ["Callejeros", "Prohibido", "LrZmLyzrG9w", 277, 1]
+  ],
+  "Pop rock argentino": [
+    ["Soda Stereo", "En la ciudad de la furia", "1hxeBh74QbA", 358, 8],
+    ["Soda Stereo", "Cuando pase el temblor", "h4LvHGQHoKs", 228, 7],
+    ["Soda Stereo", "Corazón delator", "WUO0jzPgn5k", 327, 7],
+    ["Soda Stereo", "De música ligera", "Ig_u_Mty0cU", 224, 7],
+    ["Soda Stereo", "Persiana americana", "DCiW03wZf7A", 293, 8],
+    ["Soda Stereo", "Signos", "-nEXwuoG6sI", 329, 6],
+    ["Soda Stereo", "Trátame suavemente", "ZRJYEqKKq70", 259, 7],
+    ["Soda Stereo", "Nada personal", "dLyfP3AELp0", 288, 8],
+    ["Soda Stereo", "Prófugos", "enX0rOc5RR0", 301, 8],
+    ["Gustavo Cerati", "Crimen", "o7WzOH8tBf4", 249, 8],
+    ["Gustavo Cerati", "Adiós", "GbO1LzJDhjk", 253, 6],
+    ["Gustavo Cerati", "Cactus", "uRo51VuxGqA", 248, 6],
+    ["Gustavo Cerati", "Puente", "m2X3eRVhfhA", 293, 6],
+    ["Gustavo Cerati", "Vivo", "ndBV0qJuEts", 261, 4],
+    ["Fito Páez", "11 y 6", "-nsymq-uAU8", 201, 7],
+    ["Fito Páez", "A rodar mi vida", "vSsepkpYC6o", 292, 5],
+    ["Fito Páez", "El amor después del amor", "EldUxc61tKo", 340, 4],
+    ["Fito Páez", "Brillante sobre el mic", "ARI0Dk0lmO4", 260, 6],
+    ["Fito Páez", "Cable a tierra", "AVRv7KbNfPA", 212, 6],
+    ["Fito Páez", "Giros", "fbskW0LEr6I", 232, 6],
+    ["Fito Páez", "Mariposa tecknicolor", "t4oE_9H7otc", 231, 5],
+    ["Fito Páez", "Polaroid de locura ordinaria", "dsfprySz0ko", 218, 6],
+    ["Fito Páez", "La rueda mágica", "MFoLeV3-lmY", 249, 4],
+    ["Fito Páez", "Tres agujas", "B6sK2CQEdWA", 251, 5],
+    ["Fito Páez", "Tumbas de la gloria", "WJf4SLWu618", 297, 4],
+    ["Fito Páez", "Un vestido y un amor", "YLQD32YvYOc", 196, 7],
+    ["Andrés Calamaro", "Flaca", "lj9CwmRfFDQ", 277, 9],
+    ["Andrés Calamaro", "Loco", "18PHZ4XmRy8", 224, 7],
+    ["Andrés Calamaro", "Te quiero igual", "_wY3xbu1GWw", 238, 5],
+    ["Enanitos Verdes", "Amores lejanos", "Hj1qwYeku2M", 301, 7],
+    ["Enanitos Verdes", "Francés Limón", "tU0y2NUdkEo", 384, 6],
+    ["Enanitos Verdes", "Igual que ayer", "DsiLaBdn-PE", 290, 5],
+    ["Enanitos Verdes", "Lamento boliviano", "jy8qazh_TiI", 244, 9],
+    ["Enanitos Verdes", "Mariposas", "xLdGLRtWLtk", 237, 7],
+    ["Enanitos Verdes", "Mi primer día sin ti", "VkjhY4dTh8k", 272, 7],
+    ["Enanitos Verdes", "La muralla verde", "thuddMp8sJ8", 181, 7],
+    ["Enanitos Verdes", "Por el resto", "W76vFZWHHpk", 281, 6],
+    ["Enanitos Verdes", "Te vi en un tren", "VLqwnNDyC1s", 262, 5],
+    ["Enanitos Verdes", "Tu cárcel", "rX3tNKj0SMg", 234, 9],
+    ["Enanitos Verdes", "Tus viejas cartas", "KzLyrK7sz8k", 244, 6],
+    ["Enanitos Verdes", "Luz de día", "KTuOD3aWxrc", 269, 7],
+    ["Virus", "Pronta entrega", "NdbQqUjBPsQ", 294, 6],
+    ["Virus", "Luna de miel en la mano", "VTdQjxKLERw", 317, 9],
+    ["Virus", "Imágenes paganas", "I3J7YGNoUx8", 256, 6],
+    ["Miguel Mateos", "Cuando seas grande", "a2oM97SL7Zw", 268, 8],
+    ["Miguel Mateos", "Tirá para arriba", "tK4GY6nTLEQ", 313, 6],
+    ["Vilma Palma e Vampiros", "Bye bye", "qf8zQxdoeb8", 336, 7],
+    ["Vilma Palma e Vampiros", "La pachanga", "HnG4-nrNpZo", 278, 8],
+    ["Vilma Palma e Vampiros", "Mojada", "v79z1BPYvNQ", 377, 7],
+    ["Vilma Palma e Vampiros", "Verano traidor", "aUsmUcrSXdQ", 419, 6],
+    ["Vilma Palma e Vampiros", "Voy a vos", "YiKwBck5YfE", 340, 6],
+    ["Miranda!", "Don", "IcWN02o4ul4", 201, 8],
+    ["Miranda! y Julieta Venegas", "Perfecta", "_yypTvxrMqk", 243, 7],
+    ["Miranda!", "Prisionero", "Zu-uzd3V8XA", 228, 6],
+    ["Miranda!", "El profe", "C6gxkURz134", 186, 4],
+    ["Miranda!", "Ya lo sabía", "06SBfT3V6DE", 177, 3],
+    ["Miranda!", "Lo que siento por ti", "HWT_akmeV5M", 194, 6],
+    ["Miranda!", "Yo te diré", "4rtF3YmkBUc", 206, 7],
+    ["Miranda!", "Tu misterioso alguien", "S7k7Lwce8_8", 246, 7],
+    ["Miranda!", "Mentía", "lPvuGPonjW0", 249, 6],
+    ["Miranda!", "Hola", "ID1iX6ZZMqo", 183, 5],
+    ["Miranda!", "Uno los dos", "dkVDQv_bEqA", 215, 5],
+    ["Tan Biónica", "Ciudad mágica", "UoPUBPAbpaE", 221, 6],
+    ["Tan Biónica", "Lunita de Tucumán", "NX7pSoopokA", 303, 3],
+    ["Tan Biónica", "Mis noches de enero", "PqnTwtiFLF0", 361, 3],
+    ["Tan Biónica", "Obsesionario en La mayor", "YzCg5U1C0To", 248, 6],
+    ["Tan Biónica", "Loca", "v-cNd5bXxcM", 209, 5],
+    ["Tan Biónica", "Arruinarse", "ooHUyn7jbRc", 249, 5],
+    ["Tan Biónica", "La melodía de Dios", "DWXT5h-w86I", 291, 5],
+    ["Airbag", "Solo aquí", "rK1duSkWE5U", 243, 7],
+    ["Airbag", "Cae el sol", "5Rz6auOmFuY", 288, 8],
+    ["Airbag", "La partida de la gitana", "q5DBp1kbRFg", 249, 5],
+    ["Airbag", "El hombre puerco", "zQZPejojKq0", 201, 4],
+    ["Airbag", "Nunca lo olvides", "xBy781Y7IiE", 300, 6],
+    ["Airbag", "Por mil noches", "lqnNrK_g_k0", 295, 6],
+    ["Airbag", "Cicatrices", "wkcQmzAPtgI", 239, 5],
+    ["Airbag", "Corazón lunático", "7tO_VtpHDfE", 237, 3],
+    ["Airbag", "Pensamientos", "rdqrvHDogFY", 234, 6],
+    ["Airbag", "Verte de cerca", "7q1guf12OoU", 206, 4],
+    ["Airbag", "Noches de insomnio", "zYhbGe8P-70", 215, 5],
+    ["Diego Torres", "Color esperanza", "00D4HznH2xw", 278, 8],
+    ["Diego Torres", "Déjame estar", "hmbR9V8LNME", 305, 4],
+    ["Diego Torres", "Mejor que ayer", "Vw-q8H5eMe8", 200, 6],
+    ["Diego Torres", "Que no me pierda", "J8TOsxzrITI", 309, 4],
+    ["Diego Torres", "Sé que ya no volverás", "eK48C6ne9Mg", 270, 6],
+    ["Diego Torres", "Sueños", "jImpqGs9ANw", 235, 6],
+    ["Diego Torres", "Tratar de estar mejor", "Un4yfsKbICc", 234, 6],
+    ["Diego Torres", "La última noche", "3mmPMKj4t-w", 287, 4],
+    ["Diego Torres y Vicentico", "Usted", "lEhqm_FThrE", 285, 6],
+    ["Diego Torres", "Alguien la vio partir", "KptH49wxXew", 278, 6],
+    ["Los Rodríguez", "Dulce condena", "slDqs7PFIr8", 297, 5],
+    ["Los Rodríguez", "Milonga del marinero y el capitán", "Lu-btqtPEmg", 206, 3],
+    ["Los Rodríguez", "Sin documentos", "vBkRxFFRDzQ", 288, 8],
+    ["Los Rodríguez", "Mi enfermedad", "tqIKcT_0-l8", 218, 7],
+    ["Los Rodríguez", "Para no olvidar", "Q5LOFx73O6k", 251, 6],
+    ["Los Rodríguez", "Copa rota", "WmD06Jq2FKI", 210, 5],
+    ["Los Fabulosos Cadillacs", "El matador", "85Q2pB2wIlk", 290, 7],
+    ["Los Fabulosos Cadillacs", "Vasos vacíos", "hCWb6dIHcic", 282, 7],
+    ["Los Fabulosos Cadillacs", "Siguiendo la luna", "sAifnele5FQ", 293, 9],
+    ["Los Auténticos Decadentes", "Corazón", "yvFtYLcCLgk", 305, 7],
+    ["Los Auténticos Decadentes", "No me importa el dinero", "7c7YL2tfnJk", 260, 3],
+    ["Los Auténticos Decadentes", "Loco (tu forma de ser)", "VBqMw1BbFxM", 280, 8],
+    ["Los Auténticos Decadentes", "Un osito de peluche de Taiwán", "o-bqkf7yKp0", 266, 6],
+    ["Los Auténticos Decadentes", "Los piratas", "u_EwZK49BzY", 186, 5],
+    ["Los Auténticos Decadentes", "El murguero", "9Qqx8K1l1WA", 253, 7],
+    ["Los Auténticos Decadentes", "La guitarra", "H32oA_b9EyI", 209, 6],
+    ["Turf", "Loco un poco", "IUbQFv-lPdI", 224, 5],
+    ["Turf", "Pasos al costado", "gOYJPEFXqgA", 266, 7],
+    ["Coti", "Nada de esto fue un error", "0TVBPwZmvFU", 240, 7],
+    ["Los Pericos", "Complicado y aturdido", "bd0jhGZoNTQ", 256, 3],
+    ["Los Pericos", "Pupilas lejanas", "pgsFTME-OtQ", 233, 8],
+    ["Los Abuelos de la Nada", "Costumbres argentinas", "fGEn3OsmyJw", 186, 6],
+    ["Los Abuelos de la Nada", "Lunes por la madrugada", "g9towMQFitk", 214, 7],
+    ["Los Abuelos de la Nada", "Himno de mi corazón", "EeqxhSQEf80", 314, 5],
+    ["Los Abuelos de la Nada", "Ir a más", "wgp98EOV9CE", 275, 1],
+    ["Los Abuelos de la Nada", "Mil horas", "RFEMhXgELc8", 179, 9],
+    ["Andrés Calamaro", "Crímenes perfectos", "tTTLZo3txzw", 271, 6],
+    ["Andrés Calamaro", "Paloma", "bKE7iuPkAWc", 305, 7],
+    ["Fito Páez", "Dar es dar", "ecQdijuJrcU", 176, 4],
+    ["Soda Stereo", "Zoom", "6SiFlyk7X24", 220, 5],
+    ["Mercedes Sosa y Gustavo Cerati", "Zona de promesas", "HYLniAMnR1U", 256, 7]
+  ],
+  "Alternativo argentino": [
+    ["Árbol", "El fantasma", "ZxP8WW1ScOc", 247, 6],
+    ["Árbol", "Pequeños sueños", "Z0_jpkJmsIE", 188, 4],
+    ["Árbol", "La vida", "lsZKjUkkhD0", 163, 3],
+    ["Babasónicos", "Los calientes", "WFgwN7Bb3vg", 287, 3],
+    ["Babasónicos", "Carismático", "BDODOcK50lk", 176, 4],
+    ["Babasónicos", "Cómo eran las cosas", "w-7pYV3XOaw", 242, 4],
+    ["Babasónicos", "Irresponsables", "Az-3km4si4A", 169, 6],
+    ["Babasónicos", "Pijamas", "LCuo5F4PHqM", 233, 5],
+    ["Babasónicos", "Puesto", "cfPtnAdxC4I", 207, 5],
+    ["Babasónicos", "Putita", "KfsyZHiNo0w", 248, 4],
+    ["Babasónicos", "Y qué", "7Y45OJVo7vE", 200, 4],
+    ["Babasónicos", "Yegua", "f-3JeDxuN2M", 182, 5],
+    ["Babasónicos", "El loco", "vywuoVFKdWI", 186, 6],
+    ["Babasónicos", "Vampi", "oSx9IU5XIYQ", 176, 5],
+    ["Babasónicos", "Risa", "a4j_vI0JtY8", 191, 4],
+    ["Carajo", "Ácido", "CZjjv-HPa7U", 224, 1],
+    ["Carajo", "Luna herida", "W2-K27D9rdQ", 269, 2],
+    ["Carajo", "El error", "VGvXnRo4D8Y", 220, 4],
+    ["Catupecu Machu", "A veces vuelvo", "XxyC7Ku0cSs", 273, 4],
+    ["Catupecu Machu", "Hechizo", "DfKDI7831-c", 278, 1],
+    ["Catupecu Machu", "Y lo que quiero es que pises sin el suelo", "cuivb2ws7J4", 200, 1],
+    ["Catupecu Machu", "Magia veneno", "_xqLVYMHyts", 238, 4],
+    ["Catupecu Machu", "Plan B: anhelo de satisfacción", "0-zQ2on0L6o", 252, 4],
+    ["Catupecu Machu", "En los sueños", "-WIGLOWhtYA", 224, 1],
+    ["Catupecu Machu", "Entero o a pedazos", "Lt6HQxCbOLk", 269, 5],
+    ["Conociendo Rusia", "Cosas para decirte", "3oyyFZd8DQ4", 336, 3],
+    ["Conociendo Rusia", "Cabildo y Juramento", "QyNR7qGAqgQ", 200, 6],
+    ["Conociendo Rusia", "30 años", "VJCFvUmlNoE", 197, 4],
+    ["Conociendo Rusia", "Tu encanto", "CsoB1K0Ks1Y", 210, 4],
+    ["Conociendo Rusia", "Te lo voy a decir", "k6kxFoeJLys", 248, 4],
+    ["Conociendo Rusia", "A la vez", "VlSBWnZz-Uo", 189, 4],
+    ["Conociendo Rusia", "Se me hizo tarde", "TEy7I0nrXU4", 236, 4],
+    ["Conociendo Rusia", "Puede ser", "sMuJzdjKJLs", 232, 4],
+    ["Eruca Sativa", "Magoo", "2WSQcGtWxZg", 183, 2],
+    ["Estelares", "Ella dijo", "UWZfgTMWMZE", 303, 4],
+    ["Estelares", "Es el amor", "TUue7K1HCTI", 239, 5],
+    ["Estelares", "El corazón sobre todo", "GOirw2ze5ck", 234, 4],
+    ["Estelares", "Alas rotas", "nPZvdCMjPbI", 271, 4],
+    ["Illya Kuryaki", "Helicópteros", "Qae8MQocA9s", 187, 0],
+    ["Illya Kuryaki", "Ula ula", "67wDJKhwkNQ", 245, 1],
+    ["Illya Kuryaki", "Abarajame", "-qDG4NuXeZw", 259, 1],
+    ["Illya Kuryaki", "Jaguar House", "woPGC45GXR0", 229, 2],
+    ["Illya Kuryaki", "Abismo", "SsJ4aNg1uro", 274, 4],
+    ["Illya Kuryaki", "Jugo", "DO_p22ImV5w", 260, 4],
+    ["Jóvenes Pordioseros", "Descontrolado", "VJRjm2lXbtk", 175, 2],
+    ["Jóvenes Pordioseros", "No me arrepiento", "c-lfh_RVp4s", 174, 5],
+    ["Kapanga", "A contramano", "SgijdzBVrPo", 181, 3],
+    ["Kapanga", "La crudita", "yaFtO8qmcnI", 305, 2],
+    ["Kapanga", "Elvis", "fqnJZkQxsiw", 211, 1],
+    ["Kapanga", "El mono relojero", "NzLIVWSYXMo", 245, 5],
+    ["Kapanga", "El universal", "SPyoDKGkQtk", 193, 5],
+    ["Massacre", "La octava maravilla", "5bvK65s6AoM", 291, 2],
+    ["Las Pelotas", "Capitán América", "2wCi8nY7nPs", 187, 6],
+    ["Las Pelotas", "Personalmente", "3u3ilyVMWYM", 249, 5],
+    ["Las Pelotas", "Será", "gZ4lbZPMyW4", 196, 3],
+    ["Las Pelotas", "Si supieras", "vSX18f5yaqw", 241, 6],
+    ["Las Pelotas", "Siento, luego existo", "S0WLC_UDPno", 235, 4],
+    ["Las Pelotas", "Víctimas del cielo", "iqaHa4Ws02w", 254, 5],
+    ["Los Tipitos", "Silencio", "a8hktBF4-OA", 297, 6],
+    ["Los Tipitos", "Campanas en la noche", "UY-JRs-xtWY", 252, 7],
+    ["Wos", "Arrancármelo", "ekMnSiDYthY", 184, 2],
+    ["El Mató a un Policía Motorizado", "El tesoro", "0PVE8W7rNnE", 272, 6],
+    ["El Mató a un Policía Motorizado", "La noche eterna", "79kiOSncrSU", 337, 5],
+    ["Bandalos Chinos", "Demasiado", "KriZ6dfJohM", 225, 6],
+    ["Bandalos Chinos", "Departamento", "qhQa8gaqtDs", 240, 5],
+    ["Bandalos Chinos", "Mi fiesta", "32LwJPveSIM", 189, 5],
+    ["Bandalos Chinos", "El club de la montaña", "KdRipV4Lb50", 235, 4],
+    ["Bandalos Chinos", "Vámonos de viaje", "s_wGZzY-jj4", 249, 4],
+    ["Nonpalidece", "La flor", "yy5NLjxvl5A", 244, 5],
+    ["Cielo Razzo", "Barek", "eOObk-piMsA", 243, 4],
+    ["Árbol", "Trenes, camiones y tractores", "tkyMpZ7DUBI", 209, 4]
+  ],
+  "Rock latino y español": [
+    ["Fito y Fitipaldis", "Antes de que cuente diez", "gVQXt4dIXMg", 309, 6],
+    ["Café Tacvba", "Las batallas", "I_ANxWxi9yI", 223, 5],
+    ["Café Tacvba", "Eres", "5AYv3K50gpg", 281, 8],
+    ["Café Tacvba", "Las flores", "zJTs7h4dA3g", 138, 5],
+    ["Café Tacvba", "Ingrata", "1irz_L2YkZo", 225, 7],
+    ["Café Tacvba", "Quiero ver", "0I2membC6Mg", 222, 6],
+    ["El Canto del Loco", "Besos", "KyBw9MI-upg", 178, 6],
+    ["El Canto del Loco", "La madre de José", "IS163Q_yo6I", 214, 6],
+    ["El Canto del Loco", "No puedo vivir sin ti", "hGdUDzXRuo4", 218, 7],
+    ["El Canto del Loco", "Peter Pan", "-4KgKGgvL00", 283, 6],
+    ["El Canto del Loco", "Zapatillas", "0xXBwwaTzqc", 183, 6],
+    ["El Cuarteto de Nos", "Enamorado tuyo", "VcKqMAJ8gPc", 259, 8],
+    ["El Cuarteto de Nos", "Invierno del 92", "kVERy5v9hME", 255, 6],
+    ["El Cuarteto de Nos", "Lo malo de ser bueno", "_gTZdMVrGNo", 253, 7],
+    ["El Cuarteto de Nos", "Ya no sé qué hacer conmigo", "Ubw2Xm9HMP4", 257, 6],
+    ["El Cuarteto de Nos", "Ya te vas a mejorar", "ZYO-nG0ll40", 168, 6],
+    ["El Cuarteto de Nos", "Yendo a la casa de Damián", "YL23GYQyOUU", 275, 5],
+    ["Mägo de Oz", "Desde mi cielo", "ieyiO2NLVIQ", 372, 7],
+    ["Duncan Dhu", "A un minuto de ti", "LTnkmA32-uw", 238, 7],
+    ["Enrique Bunbury", "Aunque no sea conmigo", "MEFHlyLlvlE", 213, 8],
+    ["Fito y Fitipaldis", "Por la boca vive el pez", "Q-qdwYd-8wk", 289, 7],
+    ["Héroes del Silencio", "Apuesta por el rock and roll", "ZMMfCYksh_I", 232, 6],
+    ["Héroes del Silencio", "La carta", "ADNxlPaPpv4", 188, 6],
+    ["Héroes del Silencio", "La chispa adecuada", "pS44EywJhdU", 301, 8],
+    ["Héroes del Silencio", "Entre dos tierras", "fBL5i-DuOog", 393, 8],
+    ["Héroes del Silencio", "Héroe de leyenda", "Q-SAZykqwqo", 251, 7],
+    ["Héroes del Silencio", "Maldito duende", "dmjnwrp2FEc", 265, 8],
+    ["Héroes del Silencio", "Mar adentro", "Lf8eJ_Dahd0", 242, 6],
+    ["Hombres G", "El ataque de las chicas cocodrilo", "bcfgHmLRnRs", 196, 7],
+    ["Hombres G", "Chico, tienes que cuidarte", "p0VfH4rPcTY", 248, 4],
+    ["Hombres G", "Lo noto", "DPmQ75HEt5M", 260, 6],
+    ["Hombres G", "Marta tiene un marcapasos", "raKzzCeTQBM", 133, 6],
+    ["Hombres G", "No te puedo besar", "EPFtBbmPZuU", 230, 5],
+    ["Hombres G", "Si no te tengo a ti", "w58YReT7B5Y", 303, 7],
+    ["Hombres G", "Un par de palabras", "vtbS-7xKaxI", 207, 7],
+    ["Hombres G", "Venezia", "2DHlYc2R0tg", 287, 6],
+    ["Hombres G", "Visite nuestro bar", "YdzFPSoeg2w", 215, 5],
+    ["Jaguares", "Te lo pido por favor", "oMmoXDeDcoE", 220, 7],
+    ["Joaquín Sabina", "19 días y 500 noches", "_7CY8nJuKS0", 287, 7],
+    ["Joaquín Sabina", "Contigo", "dcy6DnkFbww", 279, 6],
+    ["Joaquín Sabina", "La del pirata cojo", "sX3vMmi6yNU", 301, 6],
+    ["Joaquín Sabina", "Por el bulevar de los sueños rotos", "qWDdK0C-u4Q", 245, 6],
+    ["Joaquín Sabina", "Quién me ha robado el mes de abril", "Hi1ZZnNrlUo", 318, 6],
+    ["Joaquín Sabina", "Y sin embargo", "9kHd37iF2Ss", 275, 7],
+    ["Joaquín Sabina", "Y nos dieron las diez", "e8Y0lbV2Csc", 303, 8],
+    ["Joaquín Sabina", "Pacto entre caballeros", "piCxyXq3jC8", 246, 5],
+    ["Juanes", "A Dios le pido", "1VUy20YDWoM", 211, 6],
+    ["Juanes", "La camisa negra", "BimPHAx5-Vk", 233, 8],
+    ["Juanes", "Es por ti", "PC3Njn5wtPg", 270, 7],
+    ["Juanes", "Gotas de agua dulce", "-N6HYpJQ6sU", 204, 6],
+    ["Juanes", "Mala gente", "Ec6kYDjfXbY", 205, 6],
+    ["Juanes", "Me enamora", "GSovmK3pVOA", 207, 7],
+    ["Juanes", "Nada valgo sin tu amor", "ee01uDS5J_o", 218, 7],
+    ["Juanes y Nelly Furtado", "Fotografía", "WC-7nzreIBY", 251, 7],
+    ["Juanes", "La paga", "0kxNTElDBBY", 223, 6],
+    ["Juanes", "Para tu amor", "JvZxclmCJj8", 264, 8],
+    ["Juanes", "Volverte a ver", "-vaW8fpVxsQ", 239, 7],
+    ["Juanes", "Yerbatero", "ZQlswRksscs", 223, 6],
+    ["La Ley", "Mentira", "uwY1AGXXfl0", 303, 7],
+    ["La Ley", "Prisioneros de la piel", "qehtjPMXKg0", 213, 6],
+    ["Mägo de Oz", "La rosa de los vientos", "wEO8OpGvPW0", 259, 6],
+    ["Maná", "Clavado en un bar", "JNsBOYtP4Vw", 321, 7],
+    ["Maná", "Labios compartidos", "9YYc1eo8UkU", 297, 7],
+    ["Maná", "Manda una señal", "R_pvGcZ_RNU", 326, 6],
+    ["Maná", "Mariposa traicionera", "182V8Jt9S-M", 279, 8],
+    ["Maná", "Me vale", "PAFtIxX-C0o", 291, 7],
+    ["Maná", "En el muelle de San Blas", "KPJDC-V1Nhg", 372, 8],
+    ["Maná", "Oye mi amor", "a8r6TzY1uaM", 282, 7],
+    ["Maná", "Rayando el sol", "U5TiuzOkJEY", 272, 9],
+    ["Maná", "Se me olvidó otra vez", "ORMPwGI-f1E", 217, 7],
+    ["Maná", "Vivir sin aire", "lcNBru4Ir-0", 307, 8],
+    ["Molotov", "Gimme the power", "bvEyirivgnE", 255, 6],
+    ["Los Prisioneros", "El baile de los que sobran", "hOAaWiGiNKc", 344, 6],
+    ["Los Prisioneros", "Estrechez de corazón", "wp1cVvWwcrg", 377, 8],
+    ["Los Prisioneros", "Sexo", "H3CtZTLCL4o", 286, 6],
+    ["Los Prisioneros", "Tren al sur", "wmxgFa_RHDQ", 351, 8],
+    ["Los Secretos", "Pero a tu lado", "tErMmHCpcjo", 207, 6],
+    ["Fito y Fitipaldis", "Soldadito marinero", "VmyxJilvHuc", 286, 8],
+    ["La Vela Puerca", "Llenos de magia", "lVxz7HgytLM", 242, 5],
+    ["La Vela Puerca", "Para no verme más", "gDC101UMBsk", 264, 5],
+    ["La Vela Puerca", "Va a escampar", "ia3NFxQ1K9M", 303, 5],
+    ["La Vela Puerca", "El viejo", "d0U1I-3-_Yo", 197, 6],
+    ["La Vela Puerca", "Zafar", "2UpdKvjlCoA", 283, 6],
+    ["No Te Va Gustar y Julieta Venegas", "Chau", "-_A3KmHS_M4", 335, 7],
+    ["Mägo de Oz", "Fiesta pagana", "9qVjA8axjmU", 297, 6],
+    ["Hombres G", "Devuélveme a mi chica", "nHq7CXsd_eA", 203, 7]
+  ],
+  "Folklore": [
+    ["Los Nocheros", "Mucho más que piel", "Q6KlBbhfm6Q", 301, 6],
+    ["Los Nocheros", "No saber de ti", "aYukiSt6Asg", 222, 9],
+    ["Los Nocheros", "Entre la tierra y el cielo", "E8HFyD5cPyg", 272, 8],
+    ["Los Nocheros", "Escríbeme una carta", "EWv-ZPd3LZ0", 281, 7],
+    ["Los Nocheros", "Mamá, mamá", "6Q68RWHx2Cc", 267, 6],
+    ["Los Nocheros", "Me enamoré de una zamba", "cWR3M8JHyw8", 247, 7],
+    ["Los Nocheros", "Roja boca", "pmCJko-A-RA", 266, 5],
+    ["Los Nocheros", "Vuela una lágrima", "JEop6wW7COQ", 255, 5],
+    ["Los Nocheros", "La yapa", "FjDHO0mEqf0", 192, 5],
+    ["Abel Pintos", "Flores en el río", "70vgk8a9hqQ", 200, 4],
+    ["Abel Pintos y Malú", "Oncemil", "rdF_Iw2t-UQ", 241, 8],
+    ["Abel Pintos", "La llave", "NrYqpZx8NKU", 269, 7],
+    ["Abel Pintos", "El mar", "PsILZamRWNQ", 233, 6],
+    ["Abel Pintos", "Sin principio ni final", "wlzlgQp-NIY", 239, 7],
+    ["Abel Pintos", "Sueño dorado", "txyV1yH9lVo", 293, 5],
+    ["Abel Pintos", "Motivos", "V9o8i3AiRnc", 179, 7],
+    ["Abel Pintos", "No me olvides", "4qFZvQIAz4o", 217, 6],
+    ["Chaqueño Palavecino", "Amor salvaje", "iua8gweeJYk", 195, 8],
+    ["Chaqueño Palavecino", "Chacarera del olvido", "7Xlo40OyHhg", 148, 7],
+    ["Chaqueño Palavecino", "El dedo en la llaga", "9e0UoDQp_zE", 207, 5],
+    ["Chaqueño Palavecino", "Juan de la calle", "6tTJPQ6hLEI", 190, 6],
+    ["Chaqueño Palavecino", "La sin corazón", "UbdIpoOqrXs", 152, 7],
+    ["Chaqueño Palavecino", "La ley y la trampa", "H2gqW5jnWd4", 169, 8],
+    ["Chaqueño Palavecino", "La taleñita", "83C_5FHgEjA", 157, 6],
+    ["Soledad", "Entre a mi pago sin golpear", "gGqB6Cr89fw", 170, 8],
+    ["Soledad", "Adonde vayas", "rBYIKo8S9qE", 306, 4],
+    ["Soledad", "El bahiano", "ChlGkKrxpiU", 235, 5],
+    ["Soledad", "Alma, corazón y vida", "MV8gaUUxF1A", 160, 7],
+    ["Soledad", "Aunque me digas que no", "XpVByRDS9ag", 274, 6],
+    ["Soledad", "Brindis", "ZG8y74P7xno", 327, 6],
+    ["Soledad", "Nada tengo de ti", "qRUKTmK51Ks", 255, 6],
+    ["Soledad", "Tren del cielo", "66_zMkessoE", 220, 6],
+    ["Soledad", "Propiedad privada", "Rh0_DjWY5hE", 148, 6],
+    ["Mercedes Sosa", "Alfonsina y el mar", "bUU6xrZCoO4", 287, 8],
+    ["Mercedes Sosa", "Canción con todos", "exY9R8aSH20", 211, 6],
+    ["Mercedes Sosa y Diego Torres", "Zamba para olvidar", "kluoC9zfaII", 301, 7],
+    ["Mercedes Sosa", "Gracias a la vida", "WaMKuBkdgiI", 268, 7],
+    ["Mercedes Sosa", "Luna tucumana", "lDgyo-G190c", 215, 6],
+    ["Mercedes Sosa", "La maza", "Ig__UeWD1Vs", 358, 6],
+    ["Mercedes Sosa", "La tempranera", "0qKdhJf8bcA", 300, 4],
+    ["Mercedes Sosa", "Todo cambia", "G6fJYZ__YtA", 300, 7],
+    ["Jorge Rojas", "Marca borrada", "wwPp0WaBDXU", 210, 5],
+    ["Jorge Rojas", "Por si volvieras", "d6EKWdV-TEA", 245, 6],
+    ["Jorge Rojas", "El secreto de tu vida", "m5mCZk3AzyI", 271, 8],
+    ["Jorge Rojas", "Sin memoria", "1wIc1PaeWxQ", 280, 8],
+    ["Jorge Rojas", "Uno mismo", "_hrpDe-XDSc", 198, 7],
+    ["Jorge Rojas", "Mía", "sayvoAbSkrw", 238, 6],
+    ["Horacio Guarany", "Caballo que no galopa", "IBRsYmbV1fg", 134, 7],
+    ["Horacio Guarany", "Del chúcaro", "x1QAiKT3ghY", 201, 7],
+    ["Horacio Guarany", "La engañera", "FHJCLMLhVBk", 188, 6],
+    ["Horacio Guarany", "Piel morena", "hqi8nn3kLqk", 202, 6],
+    ["Horacio Guarany", "Si un día fui tu cantor", "Gy1rh3GVJt8", 256, 8],
+    ["Horacio Guarany", "La villerita", "8TKE9A0A6so", 250, 8],
+    ["Los Manseros Santiagueños", "Añoranzas", "YTV48v0yPf0", 229, 7],
+    ["Los Manseros Santiagueños", "Desde el puente carretero", "EsrqlGPxKhQ", 147, 8],
+    ["Los Manseros Santiagueños", "Eterno amor", "mlqoStBBexs", 223, 9],
+    ["Los Manseros Santiagueños", "Piel chaqueña", "5rVMbMAVMjA", 167, 7],
+    ["Chacarera popular", "Déjame que me vaya", "CU6YbRGH91A", 192, 8],
+    ["Los Carabajal", "Domingo santiagueño", "CPQv0ntls9s", 144, 5],
+    ["Zamba popular", "Agitando pañuelos", "cTPn0K5QNHw", 266, 9],
+    ["Zamba popular", "Balderrama", "NY8JQ9q8270", 264, 7],
+    ["Zamba popular", "Luna cautiva", "f96zyYRUPa4", 231, 5],
+    ["Peteco Carabajal", "Como pájaros en el aire", "ljINHxEKiuM", 299, 6],
+    ["Peteco Carabajal", "Perfume de carnaval", "Di4BU15j5vU", 224, 6],
+    ["Chamamé popular", "Kilómetro 11", "PS20dYCmnZs", 213, 7],
+    ["Los Únicos del Chamamé", "Te he prometido", "gPf7Ff0mHLg", 203, 6],
+    ["Los Huayra", "La noche sin ti", "M25e1afyLpI", 315, 9],
+    ["Jorge Fandermole", "Oración del remanso", "ecMDox1kKqs", 285, 6],
+    ["Alfredo Ábalos", "La pucha con el hombre", "mocYkpdQ9Jg", 162, 7],
+    ["Raly Barrionuevo", "Zamba de usted", "T8kx-0HY5EU", 334, 6],
+    ["Raly Barrionuevo", "Zamba y acuarela", "jynjstu3nNM", 290, 8],
+    ["Tamara Castro", "Zamba de amor en vuelo", "08x7gJn0jxs", 217, 9],
+    ["Los Tekis", "Vienes y te vas", "s-7y3Nuiz-4", 222, 5],
+    ["Los Tekis", "Ay, cariño", "W_xGC6RPm8w", 238, 5]
+  ],
+};
+/* Mensajes por internet: tres servicios públicos gratuitos a la vez (MQTT). Todo viaja cifrado:
+   la clave está solo en el código QR, después del #, y nunca se envía a ningún servidor. */
+const SERVICIOS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const b64 = a => btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function sala(codigo, escucha, alRecibir, alCambiar = () => {}) {
+  const id = codigo.slice(0, 16), key = await crypto.subtle.importKey('raw', unb64(codigo.slice(16)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const tema = c => `karaoke/${id}/${c}`, txt = new TextEncoder(), guardado = {}, espera = [];
+  const cad = s => { const b = txt.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  const paquete = (tipo, a, b = []) => { let n = a.length + b.length; const l = []; do { const x = n % 128; n >>= 7; l.push(n ? x | 128 : x); } while (n); const o = new Uint8Array(1 + l.length + a.length + b.length); o.set([tipo, ...l, ...a]); o.set(b, 1 + l.length + a.length); return o; };
+  const lineas = SERVICIOS.map(url => ({ url, listo: false, falla: 0 }));
+  const avisa = () => alCambiar(lineas.filter(x => x.listo).length);
+  const publica = (l, canal, datos, retener) => l.ws.send(paquete(retener ? 49 : 48, cad(tema(canal)), datos));
+  async function recibe(canal, datos) {
+    try { const p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: datos.slice(0, 12), additionalData: txt.encode(canal) }, key, datos.slice(12)); alRecibir(JSON.parse(new TextDecoder().decode(p))); } catch {}
+  }
+  function abre(l) {
+    clearTimeout(l.t); l.listo = false; let ws, buf = new Uint8Array(0);
+    const otra = () => { if (l.ws !== ws) return; l.ws = null; clearInterval(l.p); if (l.listo) { l.listo = false; avisa(); } l.falla++; l.t = setTimeout(() => abre(l), Math.min(30000, 1500 * 2 ** Math.min(l.falla, 5))); };
+    try { ws = l.ws = new WebSocket(l.url, 'mqtt'); } catch { return; }
+    ws.binaryType = 'arraybuffer'; l.visto = Date.now();
+    ws.onopen = () => ws.send(paquete(16, [...cad('MQTT'), 4, 2, 0, 60, ...cad('k' + b64(crypto.getRandomValues(new Uint8Array(12))).replace(/\W/g, 'x'))]));
+    ws.onclose = otra; ws.onerror = () => { try { ws.close(); } catch {} };
+    ws.onmessage = e => {
+      l.visto = Date.now(); const n = new Uint8Array(e.data), j = new Uint8Array(buf.length + n.length); j.set(buf); j.set(n, buf.length); buf = j;
+      while (buf.length > 1) {
+        let i = 1, m = 1, largo = 0, x; do { if (i >= buf.length) return; x = buf[i++]; largo += (x & 127) * m; m *= 128; } while (x & 128);
+        if (buf.length < i + largo) return; const tipo = buf[0] >> 4, c = buf.slice(i, i + largo); buf = buf.slice(i + largo);
+        if (tipo === 2) { if (c[1]) return ws.close(); ws.send(paquete(130, [0, 1, ...cad(tema(escucha)), 0])); }
+        if (tipo === 9) { l.listo = true; l.falla = 0; for (const k in guardado) publica(l, k, guardado[k], true); while (espera.length) { const [k, d] = espera.shift(); envia(k, d); } avisa(); }
+        if (tipo === 3) { const t = (c[0] << 8) + c[1]; recibe(escucha, c.slice(2 + t)); }
+      }
+    };
+    l.p = setInterval(() => { if (Date.now() - l.visto > 75000) return ws.close(); if (ws.readyState === 1) ws.send(new Uint8Array([192, 0])); }, 25000);
+  }
+  function envia(canal, d) { const v = lineas.filter(x => x.listo); v.forEach(l => { try { publica(l, canal, d, false); } catch {} }); if (!v.length && espera.length < 20) espera.push([canal, d]); }
+  lineas.forEach(abre);
+  return {
+    async manda(canal, objeto, retener) {
+      const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: txt.encode(canal) }, key, txt.encode(JSON.stringify(objeto)))), d = new Uint8Array(12 + c.length); d.set(iv); d.set(c, 12);
+      if (!retener) return envia(canal, d); guardado[canal] = d; lineas.forEach(l => { if (l.listo) try { publica(l, canal, d, true); } catch {} });
+    },
+    despierta() { lineas.forEach(l => { if (!l.ws || l.ws.readyState > 1 || Date.now() - l.visto > 40000) { const w = l.ws; l.ws = null; clearInterval(l.p); try { w?.close(); } catch {} abre(l); } }); },
+    cierra() { lineas.forEach(l => { clearTimeout(l.t); clearInterval(l.p); const w = l.ws; l.ws = null; l.listo = false; try { w?.close(); } catch {} }); }
+  };
+}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const llano = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const azar = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const D = { d: azar(), n: '', mias: [] }; // aparato, nombre y canciones pedidas
+try { Object.assign(D, JSON.parse(localStorage.getItem('karaoke.yo') || '{}')); } catch {}
+const guarda = () => { try { localStorage.setItem('karaoke.yo', JSON.stringify(D)); } catch {} };
+
+const CORTO = { 'Románticos y baladas': 'Románticas' };
+const TEMAS = Object.entries(CATALOGO).flatMap(([g, l]) => l.map(([a, t, v, , p]) => ({ g, a, t, v, p, f: llano(t + ' ' + a) })));
+let genero = '', est = {}, elegido = null, vista = '', fallas = 0, quiereOtra = false;
+
+const nombres = a => a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' y ' + a.at(-1);
+function ver(id) { document.querySelectorAll('.soy span').forEach(x => x.textContent = D.n); if (vista === id) return; vista = id; ['mal', 'nombre', 'sos', 'elegir', 'turno'].forEach(x => $(x).hidden = x !== id); scrollTo(0, 0); if (id === 'nombre') { $('yo').value = D.n; } if (id === 'elegir') lista(); }
+$('gen').innerHTML = ['', ...Object.keys(CATALOGO)].map(g => `<button data-g="${g}" aria-pressed="${!g}">${CORTO[g] || g || 'Todas'}</button>`).join('');
+$('gen').onclick = e => { const g = e.target.dataset.g; if (g === undefined) return; genero = g; for (const b of $('gen').children) b.setAttribute('aria-pressed', b.dataset.g === g); scrollTo(0, 0); lista(); };
+$('busca').oninput = () => { scrollTo(0, 0); lista(); };
+const ocupadas = () => new Set((est.q || []).map(x => x.v).concat(est.now ? est.now.v : []));
+function lista() {
+  const w = llano($('busca').value.trim()).split(' '), o = ocupadas();
+  const l = TEMAS.filter(x => (!genero || x.g === genero) && w.every(y => x.f.includes(y))).sort((a, b) => b.p - a.p || a.t.localeCompare(b.t)); // primero las más populares
+  $('lista').innerHTML = l.map(x => `<button data-v="${x.v}"${o.has(x.v) ? ' class="off"' : ''}><b>${esc(x.t)}</b><span>${esc(o.has(x.v) ? 'Ya está en la fila' : x.a)}</span></button>`).join('') || '<p class="vacio">No está en la lista. Probá con otra.</p>';
+}
+$('lista').onclick = e => {
+  const v = e.target.closest('button')?.dataset.v; if (!v || ocupadas().has(v)) return;
+  elegido = TEMAS.find(x => x.v === v); $('hTema').textContent = elegido.t; $('hArt').textContent = elegido.a;
+  $('con').value = ''; $('con').hidden = true; $('duo').hidden = false; $('error').hidden = true; $('anotar').disabled = false; $('anotar').textContent = 'Anotarme'; $('velo').hidden = false;
+};
+const cierra = () => $('velo').hidden = true;
+$('volver').onclick = cierra; $('velo').onclick = e => { if (e.target === $('velo')) cierra(); };
+$('duo').onclick = () => { $('con').hidden = false; $('duo').hidden = true; $('con').focus(); };
+// Si ya hay alguien con un nombre parecido, pregunta: así no se parten los puntos
+const quien = t => llano(t).replace(/[^a-z0-9]/g, '');
+function dist(a, b) { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = c; } return p[b.length]; }
+function parecidos(n) { const a = quien(n); return (est.gente || []).filter(x => { const b = quien(x); return a === b || (a.length > 2 && b.length > 2 && (a.slice(0, 3) === b.slice(0, 3) || a.includes(b) || b.includes(a) || dist(a, b) < 2)); }).slice(0, 5); }
+let tipeo = '';
+const entra = n => { D.n = n; guarda(); $('igual').hidden = true; quiereOtra = true; ver('elegir'); };
+$('nombre').onsubmit = e => {
+  e.preventDefault(); const n = $('yo').value.trim().replace(/\s+/g, ' '); if (!n) return $('yo').focus(); $('yo').blur();
+  const l = parecidos(n); if (!l.length) return entra(n);
+  tipeo = n; $('sosT').textContent = '¿Sos alguno de estos?'; $('otro').textContent = 'No, soy otra persona'; $('sosVolver').hidden = true; $('sosLista').innerHTML = l.map(x => `<button class="big" data-n="${esc(x)}">${esc(x)}</button>`).join(''); ver('sos');
+};
+$('sosLista').onclick = e => { const n = e.target.closest('button')?.dataset.n; if (n) entra(n); };
+$('otro').onclick = () => {
+  if (!tipeo) { ver('nombre'); $('yo').value = ''; return $('yo').focus(); }
+  if (!(est.gente || []).some(x => quien(x) === quien(tipeo))) return entra(tipeo);
+  ver('nombre'); $('yo').value = tipeo + ' '; $('igual').textContent = `Ya hay alguien que se llama ${tipeo}. Sumá la inicial de tu apellido.`; $('igual').hidden = false; $('yo').focus();
+};
+
+const manda = x => { const m = { ...x, d: D.d }; if (link) link.manda('p', m); return m; };
+const dice = t => { $('error').textContent = t; $('error').hidden = false; $('anotar').disabled = false; $('anotar').textContent = 'Anotarme'; };
+let espera = null;
+$('hoja').onsubmit = e => {
+  e.preventDefault(); const r = azar();
+  const w = [D.n, ...$('con').value.split(/,| y /i)].map(x => x.trim()).filter(Boolean);
+  $('anotar').disabled = true; $('anotar').textContent = 'Anotando…'; $('error').hidden = true;
+  const m = manda({ t: 'pedir', r, v: elegido.v, w }); espera = { r, m, otra: Date.now() + 4000, hasta: Date.now() + 16000 }; pinta();
+};
+$('otra').onclick = () => { quiereOtra = true; $('busca').value = ''; ver('elegir'); };
+$('quitar').onclick = () => { const m = mias().sort((a, b) => b.s.includes(D.n) - a.s.includes(D.n))[0]; if (!m) return; $('quitar').disabled = true; manda({ t: 'quitar', r: azar(), id: m.id }); setTimeout(() => $('quitar').disabled = false, 4000); };
+
+const mias = () => (est.q || []).map((x, i) => ({ ...x, i })).filter(x => D.mias.includes(x.id));
+function pinta() {
+  if (!D.n) return vista === 'sos' ? 0 : ver('nombre');
+  if (vista === 'mal') return;
+  const m = mias().sort((a, b) => b.s.includes(D.n) - a.s.includes(D.n)), canta = est.now && D.mias.includes(est.now.id);
+  if ((!m.length && !canta) || quiereOtra) { if (vista !== 'nombre' && vista !== 'sos') { const antes = vista; ver('elegir'); if (antes === 'elegir' && $('velo').hidden && pinta.k !== (pinta.k = [...ocupadas()].join())) lista(); } return; }
+  ver('turno');
+  const x = m[0], faltan = canta ? -1 : x.i + (est.now ? 1 : 0);
+  $('tNum').hidden = faltan < 1; $('tNum').textContent = faltan;
+  $('tArriba').textContent = canta ? '' : faltan < 1 ? '¡Preparate!' : `${nombres(x.s)}, ${faltan === 1 ? 'falta' : 'faltan'}`;
+  $('tGrande').textContent = canta ? '¡Te toca!' : faltan < 1 ? 'Seguís vos' : faltan === 1 ? 'canción' : 'canciones';
+  $('tTema').textContent = canta ? est.now.t : 'Vas a cantar ' + x.t;
+  $('otra').hidden = false; $('quitar').hidden = canta || !x; $('quitar').disabled = false; if (x) $('quitar').textContent = `Quitar “${x.t}”`;
+  if (pinta.f !== faltan && faltan < 1) navigator.vibrate?.([200, 100, 200]); pinta.f = faltan;
+}
+/* Llega el estado de la fila cada vez que cambia algo en la Mac */
+let link = null, lineas = 0, desde = Date.now();
+function llega(m) { if (!m || !(m.n > (est.n || 0))) return; est = m; pinta(); }
+function late() {
+  if (espera) {
+    const x = est.res?.[espera.r];
+    if (x?.ok) { espera = null; quiereOtra = false; D.mias = [...D.mias, x.id].slice(-30); guarda(); cierra(); navigator.vibrate?.(60); pinta(); }
+    else if (x) { espera = null; dice(x.m); }
+    else if (Date.now() > espera.hasta) { espera = null; dice('El karaoke no responde. Probá de nuevo en un ratito.'); }
+    else if (Date.now() > espera.otra) { espera.otra = Date.now() + 4000; link?.manda('p', espera.m); }
+  }
+  const t = Date.now() - desde; $('corte').hidden = !!lineas && (!!est.n || t < 9000) || t < 5000;
+  $('corte').textContent = !lineas ? 'Sin conexión. Revisá tu internet.' : 'El karaoke todavía no está abierto en la tele.';
+}
+/* Cambiar de nombre: sirve si varias personas usan el mismo celular */
+function cambiar() {
+  const l = (est.gente || []).filter(x => quien(x) !== quien(D.n)); if (!l.length) return ver('nombre');
+  $('sosT').textContent = '¿Quién canta?'; $('otro').textContent = 'Escribir otro nombre'; $('sosVolver').hidden = false; tipeo = '';
+  $('sosLista').innerHTML = l.slice(0, 20).map(x => `<button class="big" data-n="${esc(x)}">${esc(x)}</button>`).join(''); ver('sos');
+}
+document.querySelectorAll('.soy').forEach(b => b.onclick = cambiar);
+$('sosVolver').onclick = () => ver('elegir');
+const codigo = location.hash.slice(1);
+if (!/^[\w-]{38}$/.test(codigo)) ver('mal');
+else {
+  ver(D.n ? 'elegir' : 'nombre'); if (!D.n) $('yo').focus();
+  sala(codigo, 'e', llega, n => { if (!lineas || !n) desde = Date.now(); lineas = n; }).then(x => link = x);
+  setInterval(late, 400);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) link?.despierta(); }); addEventListener('online', () => link?.despierta());
+  addEventListener('hashchange', () => location.reload());
+}
+}
+</script>
+</body>
+</html>
