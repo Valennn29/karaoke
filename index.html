@@ -53,9 +53,26 @@ button{border:0;background:none;cursor:pointer}
 #hoja p{color:var(--soft)}
 #error{color:#c4213c!important;font-weight:600}
 #corte{position:fixed;inset:auto 12px calc(env(safe-area-inset-bottom) + 12px);z-index:9;padding:14px 18px;border-radius:14px;background:var(--ink);color:#fff;font-size:16px}
-#aviso{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border:0;border-radius:14px;background:#14161c;color:#fff;font:inherit;font-size:17px;text-align:left}
+#aviso{width:calc(100% - 24px);margin:0 12px 10px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border:0;border-radius:14px;background:#14161c;color:#fff;font:inherit;font-size:17px;text-align:left}
 #aviso.ya{background:#ffe14d;color:#14161c}
-#elegir{padding-bottom:84px}
+#pie{position:fixed;inset:auto 0 0;z-index:4}
+#reac,#votar{padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);background:#fff;border-top:1px solid var(--line)}
+#reac{display:flex;justify-content:space-between}
+#reac button{position:relative;width:min(62px,17vw);height:min(62px,17vw);border-radius:50%;background:var(--fill);font-size:min(33px,9vw);line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#reac button:active{transform:scale(1.18)}
+#reac i{position:absolute;left:0;right:0;top:12px;font-style:normal;pointer-events:none;animation:sale .9s ease-out forwards}
+@keyframes sale{to{transform:translateY(-120px) scale(1.5);opacity:0}}
+#votar{text-align:center;border-radius:24px 24px 0 0;border:0;background:var(--sun);animation:sube .28s cubic-bezier(.2,.9,.3,1);padding-top:16px}
+#vP{font-size:23px;line-height:1.15;font-weight:800;overflow-wrap:anywhere}
+#vE{display:flex;justify-content:center;gap:2px;margin-top:6px}
+#vE button{width:66px;height:66px;display:grid;place-items:center;touch-action:manipulation;color:#14161c}
+#vE svg{width:54px;height:54px;fill:#ffffff9c;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+#vE .on svg{fill:#14161c;animation:late .4s cubic-bezier(.2,1.8,.4,1)}@keyframes late{from{transform:scale(.5)}}
+#elegir,#turno{padding-bottom:calc(var(--pie,0px) + env(safe-area-inset-bottom) + 20px)}
+/* modo 2027 */
+.t27{--blue:#3d2bc8;--sun:#ffd166}
+.t27 .color{background:var(--fu) 82% 6.500vh/min(24vh,210px) no-repeat,var(--fu) 5vw 3vh/min(15vh,130px) no-repeat,linear-gradient(#070c38 0,#1a1c70 40%,#5a3096 66%,#a3478f 79.700%,#0b1858 80%,#060a2e)}
+.t27 #top{padding-top:calc(env(safe-area-inset-top) + 26px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='22'%3E%3Cpath d='M0 2q48 16 96 0' fill='none' stroke='%239aa0b4' stroke-width='1.3'/%3E%3Ccircle cx='16' cy='11' r='4' fill='%23ffb703'/%3E%3Ccircle cx='48' cy='15' r='4' fill='%23ff5d73'/%3E%3Ccircle cx='80' cy='11' r='4' fill='%2319b5ac'/%3E%3C/svg%3E") repeat-x 0 env(safe-area-inset-top) #fff}
 #hoja{position:relative}
 #volver{position:absolute;right:14px;top:14px;width:48px;height:48px;display:grid;place-items:center;color:var(--soft)}
 #volver svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
@@ -93,7 +110,6 @@ button{border:0;background:none;cursor:pointer}
     <div id="gen" role="group" aria-label="Género"></div>
   </div>
   <div id="lista"></div>
-  <button id="aviso" hidden></button>
 </main>
 
 <main id="turno" class="color" hidden>
@@ -102,6 +118,12 @@ button{border:0;background:none;cursor:pointer}
   <p class="t" id="tTema"></p>
   <div><button class="big" id="otra">Elegir otra canción</button><button class="link" id="quitar"></button></div>
 </main>
+
+<div id="pie" hidden>
+  <button id="aviso" hidden></button>
+  <div id="reac" role="group" aria-label="Reacciones" hidden></div>
+  <div id="votar" hidden><p id="vP" role="status"></p><div id="vE" role="group" aria-label="Estrellas"></div></div>
+</div>
 
 <div id="velo" hidden><form id="hoja">
   <button type="button" id="volver" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
@@ -1164,12 +1186,13 @@ const D = { d: azar(), n: '', mias: [] }; // aparato, nombre y canciones pedidas
 try { Object.assign(D, JSON.parse(localStorage.getItem('karaoke.yo') || '{}')); } catch {}
 const guarda = () => { try { localStorage.setItem('karaoke.yo', JSON.stringify(D)); } catch {} };
 
+const EMOJIS = t => ['👏', '🔥', '❤️', '😂', t ? '🥂' : '🎉'];
 const CORTO = { 'Románticos y baladas': 'Románticas' };
 const TEMAS = Object.entries(CATALOGO).flatMap(([g, l]) => l.map(([a, t, v, , p]) => ({ g, a, t, v, p, f: llano(t + ' ' + a) })));
 let genero = '', est = {}, elegido = null, vista = '', fallas = 0, quiereOtra = false;
 
 const nombres = a => a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
-function ver(id) { document.querySelectorAll('.soy span').forEach(x => x.textContent = D.n); if (vista === id) return; vista = id; ['mal', 'nombre', 'sos', 'elegir', 'turno'].forEach(x => $(x).hidden = x !== id); scrollTo(0, 0); if (id === 'nombre') { $('yo').value = D.n; } if (id === 'elegir') lista(); }
+function ver(id) { document.querySelectorAll('.soy span').forEach(x => x.textContent = D.n); if (vista === id) return; vista = id; ['mal', 'nombre', 'sos', 'elegir', 'turno'].forEach(x => $(x).hidden = x !== id); scrollTo(0, 0); if (id === 'nombre') { $('yo').value = D.n; } if (id === 'elegir') lista(); pie(); }
 $('gen').innerHTML = ['', ...Object.keys(CATALOGO)].map(g => `<button data-g="${g}" aria-pressed="${!g}">${CORTO[g] || g || 'Todas'}</button>`).join('');
 $('gen').onclick = e => { const g = e.target.dataset.g; if (g === undefined) return; genero = g; $('busca').value = ''; marca(); scrollTo(0, 0); lista(); };
 $('busca').oninput = () => { scrollTo(0, 0); lista(); marca(); };
@@ -1185,7 +1208,7 @@ function lista() {
 $('lista').onclick = e => {
   const v = e.target.closest('button')?.dataset.v; if (!v || ocupadas().has(v)) return;
   elegido = TEMAS.find(x => x.v === v); $('hTema').textContent = elegido.t; $('hArt').textContent = elegido.a;
-  $('con').value = ''; $('con').hidden = true; $('duo').hidden = false; $('error').hidden = true; $('anotar').disabled = false; $('anotar').textContent = 'Quiero cantarla'; prepara(v); $('velo').hidden = false;
+  $('con').value = ''; $('con').hidden = true; $('duo').hidden = false; $('error').hidden = true; $('anotar').disabled = false; $('anotar').textContent = 'Quiero cantarla'; prepara(v); $('velo').hidden = false; pie();
 };
 /* Escuchar 10 segundos: muestras oficiales de iTunes, con la voz original */
 let MUESTRAS = null, audio = null, corta = 0;
@@ -1204,7 +1227,7 @@ $('oir').onclick = () => {
   a.play().catch(e => { if (a === audio && e.name !== 'AbortError') falla(); });
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) calla(); });
-const cierra = () => { calla(); $('velo').hidden = true; };
+const cierra = () => { calla(); $('velo').hidden = true; pie(); };
 $('volver').onclick = cierra; $('velo').onclick = e => { if (e.target === $('velo')) cierra(); };
 $('duo').onclick = () => { $('con').hidden = false; $('duo').hidden = true; $('con').focus(); };
 // Si ya hay alguien con un nombre parecido, pregunta: así no se parten los puntos
@@ -1239,7 +1262,38 @@ $('aviso').onclick = () => { quiereOtra = false; cierra(); pinta(); };
 $('quitar').onclick = () => { const m = mias().sort((a, b) => b.s.includes(D.n) - a.s.includes(D.n))[0]; if (!m) return; $('quitar').disabled = true; manda({ t: 'quitar', r: azar(), id: m.id }); setTimeout(() => $('quitar').disabled = false, 4000); };
 
 const mias = () => (est.q || []).map((x, i) => ({ ...x, i })).filter(x => D.mias.includes(x.id));
-function pinta() {
+/* Pie de pantalla: aviso de turno, reacciones mientras alguien canta y estrellas para votar */
+let gracias = 0, visto = '', pieK = '';
+const mio = x => !!x && (D.mias.includes(x.id) || x.s.some(n => quien(n) === quien(D.n)));
+const ESTRELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.900 6 6.600.9-4.800 4.600 1.200 6.500-5.900-3.200-5.900 3.200 1.200-6.500L2.500 9.500l6.600-.9z"/></svg>';
+$('vE').innerHTML = [1, 2, 3, 4, 5].map(n => `<button data-n="${n}" aria-label="${n} ${n > 1 ? 'estrellas' : 'estrella'}">${ESTRELLA}</button>`).join('');
+const marcaE = k => [...$('vE').children].forEach((b, i) => b.classList.toggle('on', i < k));
+function pie() {
+  const en = (vista === 'elegir' || vista === 'turno') && $('velo').hidden && D.n, v = est.voto, g = Date.now() < gracias;
+  if (v && !mio(v) && visto !== v.id && D.n && !document.hidden) { visto = v.id; manda({ t: 'aca', id: v.id, w: D.n }); }
+  const vota = g || (v && !mio(v) && D.vot !== v.id), suerte = v && mio(v) && !est.now;
+  $('votar').hidden = !vota && !suerte; $('vE').hidden = !!suerte && !g; $('reac').hidden = !!vota || !!suerte || !est.re || !est.now || mio(est.now);
+  if (!g && (vota || suerte)) { const p = v.s.length > 1; $('vP').textContent = suerte ? `${p ? 'Los' : 'Te'} están votando. ¡Suerte!` : `¿Cómo ${est.now ? p ? 'cantan' : 'canta' : p ? 'cantaron' : 'cantó'} ${nombres(v.s)}?`; if (vota) marcaE(0); }
+  if (vista !== 'elegir') $('aviso').hidden = true;
+  const t = !!est.tema; if (pie.t !== t) { pie.t = t; document.documentElement.classList.toggle('t27', t); $('reac').innerHTML = EMOJIS(t).map((e, i) => `<button data-e="${i}" aria-label="${['Aplaudir', 'Fuego', 'Me encanta', 'Me hace reír', 'Festejar'][i]}">${e}</button>`).join(''); }
+  $('pie').hidden = !en || ($('aviso').hidden && $('reac').hidden && $('votar').hidden);
+  const k = [$('pie').hidden, $('aviso').hidden, $('reac').hidden, $('votar').hidden, vista].join(); if (k !== pieK) { pieK = k; document.documentElement.style.setProperty('--pie', $('pie').hidden ? '0px' : $('pie').offsetHeight + 'px'); }
+}
+$('vE').onclick = e => {
+  const n = +e.target.closest('button')?.dataset.n, v = est.voto; if (!n || !v || Date.now() < gracias) return;
+  const m = { t: 'voto', id: v.id, n, w: D.n }; manda(m); setTimeout(() => manda(m), 1500); // va dos veces por si se pierde uno
+  D.vot = v.id; guarda(); marcaE(n); $('vP').textContent = '¡Gracias por votar!'; gracias = Date.now() + 1600; navigator.vibrate?.(40); setTimeout(pie, 1650);
+};
+// Las reacciones se juntan y salen cada 0,9 segundos
+let junta = [0, 0, 0, 0, 0], sale = 0;
+$('reac').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.e, s = document.createElement('i'); junta[i] = Math.min(6, junta[i] + 1); navigator.vibrate?.(12);
+  s.textContent = EMOJIS(est.tema)[i]; b.append(s); s.onanimationend = () => s.remove(); if (b.children.length > 6) b.firstElementChild.remove();
+  sale ||= setTimeout(() => { sale = 0; manda({ t: 're', r: azar(), k: junta }); junta = [0, 0, 0, 0, 0]; }, 900);
+};
+document.documentElement.style.setProperty('--fu', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-106 -100 212 214" stroke-width="2.600" stroke-linecap="round">${Array.from({ length: 48 }, (_, i) => { const a = i * Math.PI / 24, r = i % 2 ? 62 : 92, q = r - (i % 2 ? 20 : 30), p = z => (Math.cos(a) * z).toFixed(1) + ' ' + (Math.sin(a) * z + z * z * .0014).toFixed(1); return `<path stroke="${['#ffd166', '#ff7482', '#ffd166', '#62e3da'][i % 4]}" d="M${p(q)}L${p(r)}"/>`; }).join('')}</svg>`)}")`);
+const pinta = () => { pinta0(); pie(); };
+function pinta0() {
   // Mientras elige otra canción, no se pierde su turno
   const miTurno = D.n ? mias().sort((a, b) => a.i - b.i)[0] : null, ya = est.now && D.mias.includes(est.now.id), f = miTurno && miTurno.i + (est.now ? 1 : 0);
   $('aviso').hidden = !ya && !miTurno; $('aviso').className = ya || f === 0 ? 'ya' : '';
@@ -1247,7 +1301,7 @@ function pinta() {
   if (!D.n) return vista === 'sos' ? 0 : ver('nombre');
   if (vista === 'mal') return;
   const m = mias().sort((a, b) => b.s.includes(D.n) - a.s.includes(D.n)), canta = est.now && D.mias.includes(est.now.id);
-  if ((!m.length && !canta) || quiereOtra) { if (vista !== 'nombre' && vista !== 'sos') { const antes = vista; ver('elegir'); if (antes === 'elegir' && $('velo').hidden && pinta.k !== (pinta.k = [...ocupadas()].join())) lista(); } return; }
+  if ((!m.length && !canta) || quiereOtra) { if (vista !== 'nombre' && vista !== 'sos') { const antes = vista; ver('elegir'); if (antes === 'elegir' && $('velo').hidden && pinta0.k !== (pinta0.k = [...ocupadas()].join())) lista(); } return; }
   ver('turno');
   const x = m[0], faltan = canta ? -1 : x.i + (est.now ? 1 : 0);
   $('tNum').hidden = faltan < 1; $('tNum').textContent = faltan;
@@ -1255,7 +1309,7 @@ function pinta() {
   $('tGrande').textContent = canta ? '¡Te toca!' : faltan < 1 ? 'Seguís vos' : faltan === 1 ? 'canción' : 'canciones';
   $('tTema').textContent = canta ? est.now.t : 'Vas a cantar ' + x.t;
   $('otra').hidden = false; $('quitar').hidden = canta || !x; $('quitar').disabled = false; if (x) $('quitar').textContent = `Quitar “${x.t}”`;
-  if (pinta.f !== faltan && faltan < 1) navigator.vibrate?.([200, 100, 200]); pinta.f = faltan;
+  if (pinta0.f !== faltan && faltan < 1) navigator.vibrate?.([200, 100, 200]); pinta0.f = faltan;
 }
 /* Llega el estado de la fila cada vez que cambia algo en la Mac */
 let link = null, lineas = 0, desde = Date.now();
@@ -1285,7 +1339,7 @@ else {
   bajaMuestras(); ver(D.n ? 'elegir' : 'nombre'); if (!D.n) $('yo').focus();
   sala(codigo, 'e', llega, n => { if (!lineas || !n) desde = Date.now(); lineas = n; }).then(x => link = x);
   setInterval(late, 400);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) link?.despierta(); }); addEventListener('online', () => link?.despierta());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { link?.despierta(); pie(); } }); addEventListener('online', () => link?.despierta());
   addEventListener('hashchange', () => location.reload());
 }
 }
