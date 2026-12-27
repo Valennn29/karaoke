@@ -1203,7 +1203,7 @@ function lista() {
   const busca = w.join(''), va = x => busca || !genero || x.g === genero; let l = TEMAS.filter(x => va(x) && w.every(y => x.f.includes(y))); // al buscar, mira en todos los géneros
   const casi = !l.length; if (casi) l = TEMAS.filter(x => parecido(w, x.f));
   l.sort((a, b) => b.p - a.p || a.t.localeCompare(b.t)); // primero las más populares
-  $('lista').innerHTML = l.map(x => `<button data-v="${x.v}"${o.has(x.v) ? ' class="off"' : ''}><b>${esc(x.t)}</b><span>${esc(o.has(x.v) ? 'Ya está en la fila' : x.a)}</span></button>`).join('') + (casi ? '<p class="vacio">Probá con otra o pedile a Valentín.</p>' : '');
+  $('lista').innerHTML = l.map(x => `<button data-v="${x.v}"${o.has(x.v) ? ' class="off"' : ''}><b>${esc(x.t)}</b><span>${esc(o.has(x.v) ? 'Ya está en la fila' : x.a)}</span></button>`).join('') + (casi ? '<p class="vacio">No tengo esa canción. Probá con otra o pedile a Valentín.</p>' : '');
 }
 $('lista').onclick = e => {
   const v = e.target.closest('button')?.dataset.v; if (!v || ocupadas().has(v)) return;
