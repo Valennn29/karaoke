@@ -1235,7 +1235,7 @@ const quien = t => llano(t).replace(/[^a-z0-9]/g, '');
 function dist(a, b) { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = c; } return p[b.length]; }
 function parecidos(n) { const a = quien(n); return (est.gente || []).filter(x => { const b = quien(x); return a === b || (a.length > 2 && b.length > 2 && (a.slice(0, 3) === b.slice(0, 3) || a.includes(b) || b.includes(a) || dist(a, b) < 2)); }).slice(0, 5); }
 let tipeo = '';
-const entra = n => { D.n = n; guarda(); $('igual').hidden = true; quiereOtra = true; ver('elegir'); };
+const entra = n => { D.n = n; guarda(); hola(); $('igual').hidden = true; quiereOtra = true; ver('elegir'); };
 $('nombre').onsubmit = e => {
   e.preventDefault(); const n = $('yo').value.trim().replace(/\s+/g, ' '); if (!n) return $('yo').focus(); $('yo').blur();
   const l = parecidos(n); if (!l.length) return entra(n);
@@ -1313,7 +1313,8 @@ function pinta0() {
 }
 /* Llega el estado de la fila cada vez que cambia algo en la Mac */
 let link = null, lineas = 0, desde = Date.now();
-function llega(m) { if (!m || !(m.n > (est.n || 0))) return; est = m; pinta(); }
+const hola = () => { if (D.n) manda({ t: 'hola', w: D.n }); }; // para saber cuántos celulares hay
+function llega(m) { if (!m || !(m.n > (est.n || 0))) return; const nuevo = !est.n; est = m; if (nuevo) hola(); pinta(); }
 function late() {
   if (espera) {
     const x = est.res?.[espera.r];
@@ -1339,7 +1340,7 @@ else {
   bajaMuestras(); ver(D.n ? 'elegir' : 'nombre'); if (!D.n) $('yo').focus();
   sala(codigo, 'e', llega, n => { if (!lineas || !n) desde = Date.now(); lineas = n; }).then(x => link = x);
   setInterval(late, 400);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { link?.despierta(); pie(); } }); addEventListener('online', () => link?.despierta());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { link?.despierta(); hola(); pie(); } }); addEventListener('online', () => link?.despierta());
   addEventListener('hashchange', () => location.reload());
 }
 }
